@@ -1,17 +1,32 @@
 import { isCRMTruthy } from '@/utilities/localizedValue'
 import {
   calculateHolidayRentalQuote,
+  countNights,
   findSeasonForDate,
   formatHolidayListingNightlyRate,
   formatHolidayNightlyRate,
   formatHolidayStayNightlyRate,
   formatHolidayStayTotalSummary,
   getDailyRateForSeason,
+  parseDateOnly,
   parseRentalSeasons,
+  resolvePropertyCleaningFee,
   resolvePropertyMinimumStay,
   resolveUndatedHolidayDayPrice,
   type HolidayRentalQuote,
 } from '@/utilities/holidayRentalPricing'
+
+const pickCrmStayTotal = (property: Record<string, unknown>): number | undefined => {
+  for (const key of ['short_term_rental_price', 'short_term_rental'] as const) {
+    const raw = property[key]
+    if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) return raw
+    if (typeof raw === 'string') {
+      const parsed = Number(raw.replace(/[^\d.-]/g, ''))
+      if (Number.isFinite(parsed) && parsed > 0) return parsed
+    }
+  }
+  return undefined
+}
 
 export const isHolidayRentalProperty = (property: Record<string, unknown>): boolean =>
   isCRMTruthy(property.st_rental)
@@ -106,16 +121,63 @@ export const resolveHolidayPriceDisplay = ({
   const hasDates = Boolean(periodFrom?.trim() && periodTo?.trim())
 
   if (hasDates) {
+    const guestCount = parseHolidayGuestCount(guests)
+    const minimumStay = resolvePropertyMinimumStay(property)
+
+    // Prefer CRM stay total when present (`short_term_rental_price` includes cleaning).
+    // List API attaches this for dated `booking_search` queries; detail may too after calc.
+    const crmStayTotal = pickCrmStayTotal(property)
+    const from = parseDateOnly(periodFrom!)
+    const to = parseDateOnly(periodTo!)
+    const nights = from && to ? countNights(from, to) : 0
+
+    if (crmStayTotal != null && nights > 0) {
+      const dailyPrice = crmStayTotal / nights
+      const stayQuote: HolidayRentalQuote = {
+        nights,
+        guests: guestCount,
+        dailyPrice,
+        totalPrice: crmStayTotal,
+        perPersonPerNight: dailyPrice / guestCount,
+        minimumPeriod: minimumStay,
+      }
+      return {
+        label: formatHolidayStayNightlyRate(stayQuote),
+        summary: formatHolidayStayTotalSummary(stayQuote),
+        quote: stayQuote,
+        nightlyRate: dailyPrice,
+      }
+    }
+
     const quote = calculateHolidayRentalQuote({
       seasons,
       checkIn: periodFrom!,
       checkOut: periodTo!,
-      guests: parseHolidayGuestCount(guests),
-      minimumStay: resolvePropertyMinimumStay(property),
+      guests: guestCount,
+      minimumStay,
     })
 
     if (!quote) {
       return { label: HOLIDAY_PRICE_ON_DEMAND_LABEL }
+    }
+
+    // Fallback: fold mandatory cleaning from bookings into the all-in nightly rate.
+    const cleaningFee = resolvePropertyCleaningFee(property) ?? 0
+    if (cleaningFee > 0) {
+      const totalPrice = quote.totalPrice + cleaningFee
+      const dailyPrice = totalPrice / quote.nights
+      const stayQuote: HolidayRentalQuote = {
+        ...quote,
+        dailyPrice,
+        totalPrice,
+        perPersonPerNight: dailyPrice / quote.guests,
+      }
+      return {
+        label: formatHolidayStayNightlyRate(stayQuote),
+        summary: formatHolidayStayTotalSummary(stayQuote),
+        quote: stayQuote,
+        nightlyRate: dailyPrice,
+      }
     }
 
     return {

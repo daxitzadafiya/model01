@@ -4343,7 +4343,7 @@ export interface EmailSetting {
   };
   notifications: {
     /**
-     * Where contact, property inquiry, and holiday booking notifications are delivered (your team inbox).
+     * Comma-separated emails for contact, property inquiry, and holiday booking notifications (e.g. team@example.com, sales@example.com).
      */
     recipientAddress: string;
   };

@@ -309,6 +309,73 @@ export const resolvePropertySecurityDeposit = (
   return value
 }
 
+
+export type CRMCleaningExtra = {
+  price?: number | string
+  charge_to?: string
+  subject?: string
+  activate_for?: string
+  reference?: string
+}
+
+const bookingTimestampMs = (value: unknown): number => {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value < 1_000_000_000_000 ? value * 1000 : value
+  }
+  if (value == null || value === '') return 0
+  const parsed = Date.parse(String(value))
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+/**
+ * Mandatory final-cleaning fee charged to the guest.
+ * Optima does not expose this as a top-level property field — resolve from the
+ * newest booking's `extras_cleaning` (client charge), else `total_extras`.
+ */
+export const resolvePropertyCleaningFee = (
+  property: Record<string, unknown>,
+): number | undefined => {
+  const bookings = property.bookings
+  if (!Array.isArray(bookings) || bookings.length === 0) return undefined
+
+  const ordered = bookings
+    .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
+    .map((booking) => ({
+      booking,
+      ts: bookingTimestampMs(
+        booking.created_at ?? booking.updated_at ?? booking.date_from ?? booking.arrival,
+      ),
+    }))
+    .sort((a, b) => b.ts - a.ts)
+
+  for (const { booking } of ordered) {
+    const extras = booking.extras_cleaning
+    if (Array.isArray(extras) && extras.length > 0) {
+      let total = 0
+      let found = false
+      for (const extra of extras) {
+        if (!extra || typeof extra !== 'object') continue
+        const row = extra as CRMCleaningExtra
+        const chargeTo = String(row.charge_to ?? '')
+          .trim()
+          .toLowerCase()
+        if (chargeTo && chargeTo !== 'client') continue
+        const price = pickNumber(row.price)
+        if (price != null && price > 0) {
+          total += price
+          found = true
+        }
+      }
+      if (found) return total
+    }
+
+    const totalExtras = pickNumber(booking.total_extras)
+    if (totalExtras != null && totalExtras > 0) return totalExtras
+  }
+
+  return undefined
+}
+
 export type CRMPropertyBooking = {
   _id?: string
   /** Legacy aliases */
@@ -327,6 +394,10 @@ export type CRMPropertyBooking = {
   new_price?: number
   reference?: string
   created_at?: string
+  updated_at?: string
+  /** Mandatory cleaning extras charged on the booking. */
+  extras_cleaning?: CRMCleaningExtra[]
+  total_extras?: number
 }
 
 export const parseBookingTimestamp = (value: unknown): Date | null => {

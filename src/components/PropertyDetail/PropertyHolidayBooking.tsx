@@ -77,6 +77,11 @@ type Props = {
   onGuestsChange: (value: string) => void
   /** Soft-refresh CRM bookings after a successful enquiry. */
   onRefreshBookings?: () => Promise<void>
+  /**
+   * CRM `calculate-rental-price` stay total (includes cleaning).
+   * `null` while loading, on error, or when dates are incomplete.
+   */
+  onStayPriceChange?: (price: { total: number; nights: number } | null) => void
 }
 
 type BookingFormState = {
@@ -164,6 +169,7 @@ export const PropertyHolidayBooking: React.FC<Props> = ({
   onDepartureChange,
   onGuestsChange,
   onRefreshBookings,
+  onStayPriceChange,
 }) => {
   const heading = useTranslation('propertyDetail.holiday.heading', 'Book Your Stay')
   const selectDatesTitle = useTranslation('propertyDetail.holiday.selectDatesTitle', 'Select dates')
@@ -441,6 +447,15 @@ export const PropertyHolidayBooking: React.FC<Props> = ({
 
     return () => controller.abort()
   }, [arrival, departure, datesAvailable, priceUnavailableLabel, propertyReference, selectedNights])
+
+  useEffect(() => {
+    if (!onStayPriceChange) return
+    if (apiTotalPrice != null && selectedNights > 0) {
+      onStayPriceChange({ total: apiTotalPrice, nights: selectedNights })
+      return
+    }
+    onStayPriceChange(null)
+  }, [apiTotalPrice, onStayPriceChange, selectedNights])
 
   const clearFieldError = (key: keyof BookingFieldErrors) => {
     setFieldErrors((current) => {

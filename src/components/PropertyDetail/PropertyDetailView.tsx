@@ -5,7 +5,7 @@ import { withLocalePrefix } from '@/i18n/localePath'
 import { useSiteLocale } from '@/utilities/useSiteLocale'
 
 import Link from 'next/link'
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { DocumentDownloadProvider } from '@/components/DocumentDownload/DocumentDownloadProvider'
 import { MapPin } from 'lucide-react'
 
@@ -39,9 +39,13 @@ import {
 } from '@/utilities/crmProperties'
 import type { PropertyInquiryContext } from '@/utilities/propertyInquiry'
 import type { CRMPropertyBooking, RentalSeason } from '@/utilities/holidayRentalPricing'
-import { DEFAULT_MINIMUM_STAY } from '@/utilities/holidayRentalPricing'
+import {
+  DEFAULT_MINIMUM_STAY,
+  formatHolidayNightlyRate,
+} from '@/utilities/holidayRentalPricing'
 import {
   parseHolidayGuestCount,
+  resolveHolidayPriceDisplay,
   resolveMaxHolidayGuests,
   clampHolidayGuestCount,
 } from '@/utilities/crmHoliday'
@@ -130,12 +134,56 @@ export const PropertyDetailView: React.FC<Props> = ({
   const [liveArrival, setLiveArrival] = useState(holidayArrival)
   const [liveDeparture, setLiveDeparture] = useState(holidayDeparture)
   const [liveGuests, setLiveGuests] = useState(holidayGuests)
+  const [apiStayPrice, setApiStayPrice] = useState<{ total: number; nights: number } | null>(null)
   const hasHolidayStayDates = Boolean(liveArrival.trim() && liveDeparture.trim())
-  const displayPrice = useLocalizedPropertyPrice(
-    isHolidayRental && !hasHolidayStayDates
-      ? withRentalPriceFromPrefix(property.price)
-      : property.price,
+
+  const handleStayPriceChange = useCallback(
+    (price: { total: number; nights: number } | null) => {
+      setApiStayPrice(price)
+    },
+    [],
   )
+
+  const holidayHeroPrice = useMemo(() => {
+    if (!isHolidayRental) return property.price
+
+    if (!hasHolidayStayDates) {
+      return withRentalPriceFromPrefix(property.price)
+    }
+
+    // Prefer CRM calculate-rental-price total (includes cleaning), same as booking panel.
+    if (apiStayPrice && apiStayPrice.nights > 0 && apiStayPrice.total > 0) {
+      return formatHolidayNightlyRate(apiStayPrice.total / apiStayPrice.nights)
+    }
+
+    // Fallback while CRM price loads: local seasons + cleaning from bookings.
+    const resolved = resolveHolidayPriceDisplay({
+      property: {
+        st_rental: true,
+        rental_seasons: rentalSeasons,
+        bookings,
+        minimum_stay: { saty_number: minimumStay },
+      },
+      periodFrom: liveArrival.trim(),
+      periodTo: liveDeparture.trim(),
+      guests: liveGuests,
+      variant: 'detail',
+    })
+    return resolved.label || property.price
+  }, [
+    apiStayPrice,
+    bookings,
+    hasHolidayStayDates,
+    isHolidayRental,
+    liveArrival,
+    liveDeparture,
+    liveGuests,
+    minimumStay,
+    property.price,
+    rentalSeasons,
+  ])
+
+  const displayPrice = useLocalizedPropertyPrice(holidayHeroPrice)
   const statusBadgeDisplay =
     property.statusBadgeLabel === 'SOLD'
       ? soldBadgeLabel
@@ -237,7 +285,7 @@ export const PropertyDetailView: React.FC<Props> = ({
 
           {isHolidayRental ? (
             <div className="mb-5 md:mb-6">
-              {property.price ? (
+              {holidayHeroPrice ? (
                 <div className="text-[26px] md:text-[30px] lg:text-[32px] font-semibold font-headline-md text-tertiary">
                   {displayPrice}
                 </div>
@@ -304,6 +352,7 @@ export const PropertyDetailView: React.FC<Props> = ({
               onDepartureChange={setLiveDeparture}
               onGuestsChange={setLiveGuests}
               onRefreshBookings={onRefreshBookings}
+              onStayPriceChange={handleStayPriceChange}
             />
           ) : (
             <PropertyDetailInquiryForm
