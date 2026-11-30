@@ -5,6 +5,7 @@
 import { NextResponse } from 'next/server'
 
 import { getCRMConfig, getFromCRM, postToCRM } from '@/utilities/crmApi.server'
+import { enrichCrmListWithHolidayStayPrices } from '@/utilities/enrichHolidayListStayPrices.server'
 
 export async function GET(request: Request) {
   const config = await getCRMConfig()
@@ -74,7 +75,9 @@ export async function POST(request: Request) {
     }
 
     const data = await response.json()
-    return NextResponse.json(data)
+    // booking_search lists often ship short_term_rental_price: 0 — fill from calculate-rental-price
+    const enriched = await enrichCrmListWithHolidayStayPrices(data, body)
+    return NextResponse.json(enriched)
   } catch (error) {
     console.error('CRM commercial_properties POST proxy error:', error)
     return NextResponse.json({ error: 'Failed to fetch properties' }, { status: 502 })

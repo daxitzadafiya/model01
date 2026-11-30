@@ -125,7 +125,8 @@ export const resolveHolidayPriceDisplay = ({
     const minimumStay = resolvePropertyMinimumStay(property)
 
     // Prefer CRM stay total when present (`short_term_rental_price` includes cleaning).
-    // List API attaches this for dated `booking_search` queries; detail may too after calc.
+    // Dated holiday lists are enriched via calculate-rental-price in the commercial-properties
+    // proxy (raw booking_search often returns 0 / omits bookings). Detail uses the same API.
     const crmStayTotal = pickCrmStayTotal(property)
     const from = parseDateOnly(periodFrom!)
     const to = parseDateOnly(periodTo!)
