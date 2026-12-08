@@ -10,6 +10,7 @@ import { notFound } from 'next/navigation'
 
 import { localeCodes } from '@/i18n/config'
 import { getActiveLocale } from '@/i18n/getLanguageMenu'
+import { buildLanguageAlternates } from '@/utilities/buildLanguageAlternates'
 import { formatPageTitle, getAppName } from '@/utilities/getAppName'
 import { getCachedGlobal } from '@/utilities/getGlobals'
 import { t } from '@/utilities/translate'
@@ -73,15 +74,13 @@ export default async function Page({ params: paramsPromise }: Args) {
 
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const { locale: localeParam, pageNumber } = await paramsPromise
-  const { locale } = await getActiveLocale(localeParam)
+  const { locale, languageMenu } = await getActiveLocale(localeParam)
   const logo = await getCachedGlobal('logo', 0)()
   const appName = getAppName(logo)
 
   return {
     title: formatPageTitle(pageNumber ? `Posts Page ${pageNumber}` : 'Posts', appName),
-    alternates: {
-      canonical: `/${locale}/posts/page/${pageNumber}`,
-    },
+    alternates: buildLanguageAlternates(`/posts/page/${pageNumber}`, locale, languageMenu),
   }
 }
 

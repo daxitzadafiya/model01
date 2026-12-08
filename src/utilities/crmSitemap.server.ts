@@ -146,7 +146,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
 }
 
-function getLocalizedHref(
+export function resolveLocalizedCatalogHref(
   catalog: Catalog,
   row: Record<string, unknown>,
   locale: Locale,
@@ -281,7 +281,7 @@ export async function buildCatalogPaths(
           formatLastModified(raw.updatedAt)
 
         for (const [locale, localePaths] of paths) {
-          const href = getLocalizedHref(catalog, row, locale, defaultLocale)
+          const href = resolveLocalizedCatalogHref(catalog, row, locale, defaultLocale)
           if (!href) continue
 
           const previous = localePaths.get(href)

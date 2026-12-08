@@ -12,7 +12,7 @@ import type { Post } from '@/payload-types'
 import { PostBody } from '@/heros/PostBody'
 import { PostHero } from '@/heros/PostHero'
 import { generateMeta } from '@/utilities/generateMeta'
-import type { Locale } from '@/i18n/config'
+import type { LanguageMenuItem, Locale } from '@/i18n/config'
 import { localeCodes } from '@/i18n/config'
 import { getActiveLocale } from '@/i18n/getLanguageMenu'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
@@ -94,12 +94,32 @@ export default async function Post({ params: paramsPromise }: Args) {
 
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const params = await paramsPromise
-  const { locale } = await getActiveLocale(params.locale)
+  const { locale, languageMenu } = await getActiveLocale(params.locale)
+  const { isEnabled: draft } = await draftMode()
   const { slug = '' } = params
   const decodedSlug = decodeURIComponent(slug)
   const post = await queryPostBySlug({ slug: decodedSlug, locale })
 
-  return generateMeta({ doc: post, locale, collection: 'posts' })
+  const publishedLanguages: LanguageMenuItem[] = []
+  if (post && !draft) {
+    const payload = await getPayload({ config: configPromise })
+    const { docs } = await payload.find({
+      collection: 'posts',
+      depth: 0,
+      draft: false,
+      locale: 'all',
+      fallbackLocale: false,
+      overrideAccess: false,
+      pagination: false,
+      limit: 1,
+      select: { content: true },
+      where: { id: { equals: post.id } },
+    })
+    const contentByLocale = docs[0]?.content as Partial<Record<Locale, Post['content']>> | undefined
+    publishedLanguages.push(...languageMenu.filter(({ locale: code }) => contentByLocale?.[code]))
+  }
+
+  return generateMeta({ doc: post, locale, languageMenu: publishedLanguages, collection: 'posts' })
 }
 
 const queryPostBySlug = cache(async ({ slug, locale }: { slug: string; locale: Locale }) => {

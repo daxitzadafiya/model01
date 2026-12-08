@@ -8,6 +8,7 @@ import { getPayload } from 'payload'
 import React from 'react'
 
 import { getActiveLocale } from '@/i18n/getLanguageMenu'
+import { buildLanguageAlternates } from '@/utilities/buildLanguageAlternates'
 import { formatPageTitle, getAppName } from '@/utilities/getAppName'
 import { getCachedGlobal } from '@/utilities/getGlobals'
 import { t } from '@/utilities/translate'
@@ -68,13 +69,11 @@ export default async function Page({ params: paramsPromise }: Args) {
 
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const params = await paramsPromise
-  const { locale } = await getActiveLocale(params.locale)
+  const { locale, languageMenu } = await getActiveLocale(params.locale)
   const logo = await getCachedGlobal('logo', 0)()
 
   return {
     title: formatPageTitle('Posts', getAppName(logo)),
-    alternates: {
-      canonical: `/${locale}/posts`,
-    },
+    alternates: buildLanguageAlternates('/posts', locale, languageMenu),
   }
 }

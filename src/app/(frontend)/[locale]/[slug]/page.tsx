@@ -92,7 +92,8 @@ export default async function Page({
 
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const params = await paramsPromise
-  const { locale } = await getActiveLocale(params.locale)
+  const { locale, languageMenu } = await getActiveLocale(params.locale)
+  const { isEnabled: draft } = await draftMode()
   const slug = params.slug ?? 'home'
   const decodedSlug = decodeURIComponent(slug)
   const page = await queryPageBySlug({
@@ -100,7 +101,7 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
     locale,
   })
 
-  return generateMeta({ doc: page, locale })
+  return generateMeta({ doc: page, locale, languageMenu: !draft && page ? languageMenu : [] })
 }
 
 const queryPageBySlug = cache(async ({ slug, locale }: { slug: string; locale: Locale }) => {

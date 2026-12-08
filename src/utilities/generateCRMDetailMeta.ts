@@ -1,15 +1,15 @@
 import type { Metadata } from 'next'
 
-import type { Locale } from '@/i18n/config'
-import { isLocale } from '@/i18n/config'
+import type { LanguageMenuItem, Locale } from '@/i18n/config'
 import { getActiveLocale } from '@/i18n/getLanguageMenu'
-import { withLocalePrefix } from '@/i18n/localePath'
 import { toOpenGraphLocale } from '@/i18n/siteLangQuery'
+import { buildLanguageAlternates } from '@/utilities/buildLanguageAlternates'
+import { resolveLocalizedCatalogHref } from '@/utilities/crmSitemap.server'
 import { formatPageTitle, getAppName } from '@/utilities/getAppName'
 import { getCachedGlobal } from '@/utilities/getGlobals'
 import { fetchCRMProjectDetailServer } from '@/utilities/crmProjectDetail.server'
 import { fetchCRMPropertyDetailServer } from '@/utilities/crmPropertyDetail.server'
-import { normalizeCRMProperty } from '@/utilities/crmProperties'
+import { normalizeCRMProperty, unwrapCRMPropertyRecord } from '@/utilities/crmProperties'
 import { normalizeCRMProject, PROPERTY_DETAIL_IMAGE_SIZE } from '@/utilities/crmProjects'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import { extractReferenceFromSlug } from '@/utilities/propertyUrl'
@@ -36,15 +36,6 @@ function toAbsoluteImageUrl(url?: string | null): string | undefined {
   return `${base}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`
 }
 
-async function resolveDetailMetaLocale(localeParam?: string | null): Promise<Locale> {
-  if (localeParam && isLocale(localeParam)) {
-    const { locale } = await getActiveLocale(localeParam)
-    return locale
-  }
-  const { locale } = await getActiveLocale()
-  return locale
-}
-
 function buildDetailMetadata(args: {
   title: string
   description?: string
@@ -53,22 +44,32 @@ function buildDetailMetadata(args: {
   path: string
   appName: string
   locale: Locale
+  languageMenu: LanguageMenuItem[]
+  hrefForLocale: (locale: Locale) => string | undefined
 }): Metadata {
-  const { title, description, imageUrl, imageAlt, path, appName, locale } = args
+  const {
+    title,
+    description,
+    imageUrl,
+    imageAlt,
+    path,
+    appName,
+    locale,
+    languageMenu,
+    hrefForLocale,
+  } = args
   const absoluteImage = toAbsoluteImageUrl(imageUrl)
-  const localizedPath = withLocalePrefix(path, locale)
+  const alternates = buildLanguageAlternates(path, locale, languageMenu, hrefForLocale)
 
   return {
     title,
     description,
-    alternates: {
-      canonical: localizedPath,
-    },
+    alternates,
     openGraph: mergeOpenGraph({
       title,
       description: description || '',
       siteName: appName,
-      url: localizedPath,
+      url: alternates.canonical,
       locale: toOpenGraphLocale(locale),
       images: absoluteImage
         ? [
@@ -93,8 +94,8 @@ export async function generatePropertyDetailMeta(
   slug: string,
   localeParam?: string | null,
 ): Promise<Metadata> {
-  const [locale, logo] = await Promise.all([
-    resolveDetailMetaLocale(localeParam),
+  const [{ locale, languageMenu, siteDefaultLocale }, logo] = await Promise.all([
+    getActiveLocale(localeParam),
     getCachedGlobal('logo', 0)(),
   ])
   const appName = getAppName(logo)
@@ -126,6 +127,8 @@ export async function generatePropertyDetailMeta(
     path: `/property-details/${encodeURIComponent(slug)}`,
     appName,
     locale,
+    languageMenu,
+    hrefForLocale: (code) => resolveLocalizedCatalogHref('properties', raw, code, siteDefaultLocale),
   })
 }
 
@@ -133,8 +136,8 @@ export async function generateProjectDetailMeta(
   slug: string,
   localeParam?: string | null,
 ): Promise<Metadata> {
-  const [locale, logo] = await Promise.all([
-    resolveDetailMetaLocale(localeParam),
+  const [{ locale, languageMenu, siteDefaultLocale }, logo] = await Promise.all([
+    getActiveLocale(localeParam),
     getCachedGlobal('logo', 0)(),
   ])
   const appName = getAppName(logo)
@@ -154,6 +157,8 @@ export async function generateProjectDetailMeta(
     attachmentImageSize: PROPERTY_DETAIL_IMAGE_SIZE,
   })
 
+  const source = unwrapCRMPropertyRecord((raw._raw as Record<string, unknown> | undefined) ?? raw)
+
   return buildDetailMetadata({
     title: formatPageTitle(project.title, appName),
     description: toPlainMetaDescription(project.description),
@@ -162,5 +167,7 @@ export async function generateProjectDetailMeta(
     path: `/project-details/${encodeURIComponent(slug)}`,
     appName,
     locale,
+    languageMenu,
+    hrefForLocale: (code) => resolveLocalizedCatalogHref('projects', source, code, siteDefaultLocale),
   })
 }

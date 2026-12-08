@@ -9,6 +9,7 @@ import { CardPostData } from '@/components/Card'
 import { formatPageTitle, getAppName } from '@/utilities/getAppName'
 import { getCachedGlobal } from '@/utilities/getGlobals'
 import { getActiveLocale } from '@/i18n/getLanguageMenu'
+import { buildLanguageAlternates } from '@/utilities/buildLanguageAlternates'
 import { t } from '@/utilities/translate'
 
 type Args = {
@@ -95,13 +96,11 @@ export default async function Page({
 
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const { locale: localeParam } = await paramsPromise
-  const { locale } = await getActiveLocale(localeParam)
+  const { locale, languageMenu } = await getActiveLocale(localeParam)
   const logo = await getCachedGlobal('logo', 0)()
 
   return {
     title: formatPageTitle('Search', getAppName(logo)),
-    alternates: {
-      canonical: `/${locale}/search`,
-    },
+    alternates: buildLanguageAlternates('/search', locale, languageMenu),
   }
 }

@@ -2,10 +2,11 @@ import type { Metadata } from 'next'
 
 import type { Media, Page, Post, Config } from '../payload-types'
 
-import type { Locale } from '@/i18n/config'
+import type { LanguageMenuItem, Locale } from '@/i18n/config'
 import { withLocalePrefix } from '@/i18n/localePath'
 import { getCachedGlobal } from '@/utilities/getGlobals'
 
+import { buildLanguageAlternates } from './buildLanguageAlternates'
 import { formatPageTitle, getAppName } from './getAppName'
 import { mergeOpenGraph } from './mergeOpenGraph'
 import { getServerSideURL } from './getURL'
@@ -30,7 +31,7 @@ function resolveDocPath(
 ): string {
   if (!doc?.slug) return '/'
   const slug = Array.isArray(doc.slug) ? doc.slug.join('/') : String(doc.slug)
-  if (!slug || slug === 'home') return '/'
+  if (!slug || (collection === 'pages' && slug === 'home')) return '/'
   if (collection === 'posts') return `/posts/${slug}`
   return `/${slug}`
 }
@@ -38,9 +39,10 @@ function resolveDocPath(
 export const generateMeta = async (args: {
   doc: Partial<Page> | Partial<Post> | null
   locale?: Locale
+  languageMenu?: readonly LanguageMenuItem[]
   collection?: 'pages' | 'posts'
 }): Promise<Metadata> => {
-  const { doc, locale, collection = 'pages' } = args
+  const { doc, locale, languageMenu = [], collection = 'pages' } = args
 
   const logo = await getCachedGlobal('logo', 0)()
   const appName = getAppName(logo)
@@ -51,9 +53,9 @@ export const generateMeta = async (args: {
 
   return {
     description: doc?.meta?.description,
-    alternates: {
-      canonical: localizedPath,
-    },
+    alternates: locale
+      ? buildLanguageAlternates(path, locale, languageMenu)
+      : { canonical: localizedPath },
     openGraph: mergeOpenGraph({
       description: doc?.meta?.description || '',
       images: ogImage
