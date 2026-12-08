@@ -301,3 +301,19 @@ You can also deploy your app manually, check out the [deployment documentation](
 ## Questions
 
 If you have any issues or questions, reach out to us on [Discord](https://discord.com/invite/payload) or start a [GitHub discussion](https://github.com/payloadcms/payload/discussions).
+
+## Weekly sitemap refresh
+
+Run `pnpm sitemap:refresh` with the deployed site's Payload and Optima CRM configuration.
+The command generates `/sitemap.xml` and the four child sitemaps for each language enabled in
+**Globals → Localization**. Set `NEXT_PUBLIC_SERVER_URL` to the site's public origin.
+
+The command and web server must use the same persistent, writable `SITEMAP_SNAPSHOT_DIR`.
+The default is `.sitemap-snapshots` relative to the working directory. Run the command once
+before serving the sitemap, then add a weekly job to the deployment scheduler. For example,
+this crontab entry runs at 03:00 every Sunday in the scheduler's time zone. Create the
+snapshot directory before installing this entry so `flock` can open its lock file.
+
+```cron
+0 3 * * 0 cd /srv/site/current && NODE_ENV=production SITEMAP_SNAPSHOT_DIR=/srv/site/sitemaps flock -n /srv/site/sitemaps/refresh.lock pnpm sitemap:refresh
+```

@@ -24,7 +24,7 @@ const CRM_LOCALE_KEY_ALIASES: Record<string, string[]> = {
   ru: ['ru', 'RU'],
 }
 
-export const buildCRMLocaleCandidates = (locale: string): string[] => {
+export const buildCRMLocaleCandidates = (locale: string, includeEnglishFallback = true): string[] => {
   const safeLocale = (locale || 'en').trim()
   const normalized = normalizeLocaleKey(safeLocale)
   const language = normalized.split('_')[0] || 'en'
@@ -38,10 +38,7 @@ export const buildCRMLocaleCandidates = (locale: string): string[] => {
       language.toUpperCase(),
       ...aliases.map(normalizeLocaleKey),
       ...aliases,
-      'en',
-      'en_us',
-      'EN',
-      'EN_US',
+      ...(includeEnglishFallback ? ['en', 'en_us', 'EN', 'EN_US'] : []),
     ]),
   )
 }

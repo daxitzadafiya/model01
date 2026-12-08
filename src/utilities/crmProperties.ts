@@ -299,7 +299,10 @@ const isCRMPaginationMetaRow = (record: Record<string, unknown>): boolean =>
 const isCRMListRow = (item: unknown): item is Record<string, unknown> =>
   !!item && typeof item === 'object' && !isCRMPaginationMetaRow(item as Record<string, unknown>)
 
-export const extractCRMList = (payload: unknown): Record<string, unknown>[] => {
+export const extractCRMList = (
+  payload: unknown,
+  options?: { rejectInvalidResponse?: boolean },
+): Record<string, unknown>[] => {
   if (Array.isArray(payload)) {
     return payload.filter(isCRMListRow)
   }
@@ -324,10 +327,15 @@ export const extractCRMList = (payload: unknown): Record<string, unknown>[] => {
     }
   }
 
+  if (options?.rejectInvalidResponse) throw new Error('Invalid CRM listings response')
   return []
 }
 
-export const extractCRMTotal = (payload: unknown, fallback: number): number => {
+export const extractCRMTotal = (
+  payload: unknown,
+  fallback: number,
+  options?: { ignoreCount?: boolean },
+): number => {
   if (Array.isArray(payload)) {
     for (const item of payload) {
       if (!item || typeof item !== 'object') continue
@@ -352,9 +360,10 @@ export const extractCRMTotal = (payload: unknown, fallback: number): number => {
     asRecord.total,
     asRecord.totalDocs,
     asRecord.totalCount,
-    asRecord.count,
+    options?.ignoreCount ? undefined : asRecord.count,
     (asRecord.meta as Record<string, unknown> | undefined)?.total,
     (asRecord.pagination as Record<string, unknown> | undefined)?.total,
+    asRecord.total_properties,
   ]
 
   for (const candidate of candidates) {

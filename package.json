@@ -8,6 +8,7 @@
     "build": "cross-env NODE_OPTIONS=--no-deprecation next build",
     "db:migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate",
     "postbuild": "next-sitemap --config next-sitemap.config.cjs",
+    "sitemap:refresh": "node --import tsx scripts/refresh-crm-sitemaps.ts",
     "postinstall": "node scripts/patch-payload-reset-view.mjs && node scripts/patch-payload-root-hydration.mjs",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
     "dev:prod": "cross-env NODE_OPTIONS=--no-deprecation rm -rf .next && pnpm build && pnpm start",

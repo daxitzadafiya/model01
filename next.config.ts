@@ -46,6 +46,19 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
   redirects,
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: '/sitemap.xml', destination: '/api/sitemaps/sitemap.xml' },
+        {
+          source: '/:filename(sitemap-(?:pages|posts|properties|projects)-[a-z]{2}\\.xml)',
+          destination: '/api/sitemaps/:filename',
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    }
+  },
   turbopack: {
     root: path.resolve(dirname),
   },

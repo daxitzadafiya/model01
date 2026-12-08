@@ -1,13 +1,17 @@
-const SITE_URL =
+const siteUrlInput =
   process.env.NEXT_PUBLIC_SERVER_URL ||
-  process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-  'https://example.com'
+  'https://model01.optimasit.com'
+
+const SITE_URL = new URL(
+  /^https?:\/\//i.test(siteUrlInput) ? siteUrlInput : `https://${siteUrlInput}`,
+).origin
 
 /** @type {import('next-sitemap').IConfig} */
 module.exports = {
   siteUrl: SITE_URL,
   generateRobotsTxt: true,
-  exclude: ['/posts-sitemap.xml', '/pages-sitemap.xml', '/*', '/posts/*'],
+  generateIndexSitemap: false,
+  exclude: ['/*'],
   robotsTxtOptions: {
     policies: [
       {
@@ -15,6 +19,6 @@ module.exports = {
         disallow: '/admin/*',
       },
     ],
-    additionalSitemaps: [`${SITE_URL}/pages-sitemap.xml`, `${SITE_URL}/posts-sitemap.xml`],
+    additionalSitemaps: [`${SITE_URL}/sitemap.xml`],
   },
 }
