@@ -29,6 +29,7 @@ export type ResolvedIntegrationsSettings = {
   whatsapp: PublicWhatsAppSettings
   virtualAssistant: PublicVirtualAssistantSettings
   googleAnalytics: PublicGoogleAnalyticsSettings
+  customHeadScript: string
 }
 
 export type PublicIntegrationsSettings = Pick<
@@ -61,6 +62,7 @@ export const EMPTY_INTEGRATIONS_SETTINGS: ResolvedIntegrationsSettings = {
   whatsapp: EMPTY_WHATSAPP_SETTINGS,
   virtualAssistant: EMPTY_VIRTUAL_ASSISTANT_SETTINGS,
   googleAnalytics: EMPTY_GOOGLE_ANALYTICS_SETTINGS,
+  customHeadScript: '',
 }
 
 function pickString(value: unknown, fallback: string): string {
@@ -200,6 +202,10 @@ export function resolveIntegrationsSettingsFromGlobal(
     whatsapp: resolveWhatsAppSettings(doc?.whatsapp),
     virtualAssistant: resolveVirtualAssistantSettings(doc?.virtualAssistant),
     googleAnalytics: resolveGoogleAnalyticsSettings(doc?.googleAnalytics),
+    customHeadScript:
+      doc?.customHeadScripts?.enabled === true
+        ? pickString(doc.customHeadScripts.embedScript, '')
+        : '',
   }
 }
 

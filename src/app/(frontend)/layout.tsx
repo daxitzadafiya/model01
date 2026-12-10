@@ -19,6 +19,7 @@ const ebGaramond = EB_Garamond({
 })
 
 import { CookieConsent } from '@/components/CookieConsent'
+import { CustomScripts } from '@/components/CustomScripts'
 import { GoogleAnalyticsScript } from '@/components/GoogleAnalyticsScript'
 import { VirtualAssistantScript } from '@/components/VirtualAssistantScript'
 import { WhatsAppFloatingButton } from '@/components/WhatsAppFloatingButton'
@@ -33,7 +34,8 @@ import './globals.css'
 import { getFaviconSource } from '@/components/Logo/getLogoSources'
 import { getActiveLocale } from '@/i18n/getLanguageMenu'
 import { getCachedGlobal } from '@/utilities/getGlobals'
-import { getPublicIntegrationsSettings } from '@/settings/integrations/server'
+import { getIntegrationsSettings } from '@/settings/integrations/server'
+import { toPublicIntegrationsSettings } from '@/settings/integrations/shared'
 import { getOptimaCrmSettings } from '@/settings/optimaCrm/server'
 import { resolveThemeCustomCSS } from '@/globals/Theme/siteThemeTokens.mjs'
 import { resolveThemeFontVars } from '@/globals/Theme/googleFonts'
@@ -63,10 +65,20 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { locale } = await getActiveLocale()
-  const [optimaCrmSettings, integrationsSettings] = await Promise.all([
+  const [optimaCrmSettings, integrationsSettings, cookieConsent] = await Promise.all([
     getOptimaCrmSettings(),
-    getPublicIntegrationsSettings(),
+    getIntegrationsSettings(),
+    getCachedGlobal('cookieConsent', 1, locale)(),
   ])
+  const savedConsentScript = cookieConsent.consentScript?.trim()
+  const consentScript = cookieConsent.provider === 'script' ? savedConsentScript : ''
+  const integrationScript = integrationsSettings.customHeadScript
+  const customScripts = [
+    consentScript,
+    integrationScript === savedConsentScript ? '' : integrationScript,
+  ]
+    .filter(Boolean)
+    .join('\n')
 
   return (
     <html
@@ -85,15 +97,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Providers
           locale={locale}
           optimaCrmSettings={optimaCrmSettings}
-          integrationsSettings={integrationsSettings}
+          integrationsSettings={toPublicIntegrationsSettings(integrationsSettings)}
         >
           <Header />
           {children}
           <Footer />
-          <CookieConsent />
+          <CookieConsent data={cookieConsent} />
           <WhatsAppFloatingButton settings={integrationsSettings.whatsapp} />
           <VirtualAssistantScript settings={integrationsSettings.virtualAssistant} />
           <GoogleAnalyticsScript settings={integrationsSettings.googleAnalytics} />
+          {customScripts && (
+            <CustomScripts
+              snippet={customScripts}
+              assistantScriptSrc={integrationsSettings.virtualAssistant.scriptSrc}
+            />
+          )}
         </Providers>
       </body>
     </html>

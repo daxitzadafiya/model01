@@ -1,6 +1,6 @@
 import type { GlobalConfig } from 'payload'
 
-import { authenticated } from '@/access/authenticated'
+import { adminOnly } from '@/access/adminOnly'
 import { a, aString } from '@/utilities/adminI18n'
 import { invalidateIntegrationsSettingsCache } from '@/settings/integrations/client'
 import {
@@ -13,8 +13,8 @@ export const IntegrationsSettings: GlobalConfig = {
   slug: 'integrationsSettings',
   label: a('admin.integrationsSettings.label', 'Integrations'),
   access: {
-    read: authenticated,
-    update: authenticated,
+    read: adminOnly,
+    update: adminOnly,
   },
   admin: {
     description: a(
@@ -263,6 +263,43 @@ export const IntegrationsSettings: GlobalConfig = {
             }
             return true
           },
+        },
+      ],
+    },
+    {
+      name: 'customHeadScripts',
+      type: 'group',
+      label: a('admin.integrationsSettings.customScripts', 'Custom Scripts'),
+      fields: [
+        {
+          name: 'enabled',
+          type: 'checkbox',
+          label: a(
+            'admin.integrationsSettings.customScripts.enabled',
+            'Enable custom scripts on the website',
+          ),
+          defaultValue: false,
+        },
+        {
+          name: 'embedScript',
+          type: 'textarea',
+          label: a('admin.integrationsSettings.customScripts.embedScript', 'Embed script'),
+          admin: {
+            condition: (_, siblingData) => siblingData?.enabled === true,
+            description: a(
+              'admin.integrationsSettings.customScripts.embedScript.description',
+              'Paste full <script> tags from a trusted source. Scripts load in the body of every public page after page load, independently of cookie consent.',
+            ),
+            rows: 6,
+          },
+          validate: (value: string | null | undefined, { siblingData, req }) =>
+            !(siblingData && 'enabled' in siblingData && siblingData.enabled === true) ||
+            Boolean(value?.trim()) ||
+            aString(
+              'admin.integrationsSettings.customScripts.embedScriptRequired',
+              'Enter an embed script to enable custom scripts.',
+              req.i18n?.language,
+            ),
         },
       ],
     },

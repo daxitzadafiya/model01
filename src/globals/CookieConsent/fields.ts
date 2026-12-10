@@ -1,4 +1,4 @@
-import type { Field } from 'payload'
+import type { Condition, Field } from 'payload'
 
 import {
   FixedToolbarFeature,
@@ -7,14 +7,17 @@ import {
 } from '@payloadcms/richtext-lexical'
 
 import { link } from '@/fields/link'
-import { a } from '@/utilities/adminI18n'
+import { a, aString } from '@/utilities/adminI18n'
 
-export const cookieConsentFields: Field[] = [
+const usesBuiltInBanner: Condition = (_, siblingData) => siblingData?.provider !== 'script'
+
+const bannerFields: Field[] = [
   {
     name: 'enabled',
     type: 'checkbox',
     defaultValue: true,
     label: a('admin.cookieConsent.enabled', 'Show cookie banner'),
+    admin: { condition: usesBuiltInBanner },
   },
   {
     name: 'showCloseButton',
@@ -22,6 +25,7 @@ export const cookieConsentFields: Field[] = [
     defaultValue: true,
     label: a('admin.cookieConsent.showCloseButton', 'Show close button'),
     admin: {
+      condition: usesBuiltInBanner,
       description: a(
         'admin.cookieConsent.showCloseButton.description',
         'Lets visitors dismiss the banner for this session without saving a choice.',
@@ -35,6 +39,7 @@ export const cookieConsentFields: Field[] = [
     label: a('admin.cookieConsent.title', 'Title'),
     defaultValue: 'We use cookies',
     admin: {
+      condition: usesBuiltInBanner,
       description: a(
         'admin.cookieConsent.title.description',
         'Short heading shown in the banner. Edit in English only. Other languages refresh via DeepL when English changes on save.',
@@ -47,6 +52,7 @@ export const cookieConsentFields: Field[] = [
     localized: true,
     label: a('admin.cookieConsent.content', 'Cookie message'),
     admin: {
+      condition: usesBuiltInBanner,
       description: a(
         'admin.cookieConsent.content.description',
         'Explain which cookies you use and why. Shown in the banner body. Edit in English only. Other languages refresh via DeepL when English changes on save.',
@@ -62,6 +68,7 @@ export const cookieConsentFields: Field[] = [
   },
   {
     type: 'row',
+    admin: { condition: usesBuiltInBanner },
     fields: [
       {
         name: 'acceptLabel',
@@ -100,6 +107,7 @@ export const cookieConsentFields: Field[] = [
       name: 'policyLink',
       label: a('admin.cookieConsent.policyLink', 'Cookie / privacy policy link'),
       admin: {
+        condition: usesBuiltInBanner,
         description: a(
           'admin.cookieConsent.policyLink.description',
           'Optional link to your cookie or privacy policy page. Link label: Edit in English only. Other languages refresh via DeepL when English changes on save.',
@@ -109,6 +117,7 @@ export const cookieConsentFields: Field[] = [
   }),
   {
     type: 'row',
+    admin: { condition: usesBuiltInBanner },
     fields: [
       {
         name: 'storageKey',
@@ -142,4 +151,39 @@ export const cookieConsentFields: Field[] = [
       },
     ],
   },
+]
+
+export const cookieConsentFields: Field[] = [
+  {
+    name: 'provider',
+    type: 'select',
+    defaultValue: 'banner',
+    label: a('admin.cookieConsent.provider', 'Consent provider'),
+    options: [
+      { label: a('admin.cookieConsent.provider.banner', 'Built-in banner'), value: 'banner' },
+      { label: a('admin.cookieConsent.provider.script', 'External script'), value: 'script' },
+    ],
+  },
+  {
+    name: 'consentScript',
+    type: 'textarea',
+    label: a('admin.cookieConsent.consentScript', 'Cookie consent script'),
+    admin: {
+      condition: (_, siblingData) => siblingData?.provider === 'script',
+      rows: 6,
+      description: a(
+        'admin.cookieConsent.consentScript.description',
+        'Paste the full <script> tags from your consent provider. If the snippet is saved in Settings → Integrations → Custom Scripts, remove it there when moving it here.',
+      ),
+    },
+    validate: (value: string | null | undefined, { siblingData, req }) =>
+      !(siblingData && 'provider' in siblingData && siblingData.provider === 'script') ||
+      Boolean(value?.trim()) ||
+      aString(
+        'admin.cookieConsent.consentScript.required',
+        'Enter a cookie consent script to use the external provider.',
+        req.i18n?.language,
+      ),
+  },
+  ...bannerFields,
 ]

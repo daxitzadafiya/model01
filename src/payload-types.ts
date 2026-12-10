@@ -4005,13 +4005,18 @@ export interface Logo {
   createdAt?: string | null;
 }
 /**
- * Banner shown on the public site until visitors accept or reject cookies. Edit localized copy in English; other locales update via DeepL on save.
+ * Choose the built-in banner or an external cookie consent script. Edit localized banner copy in English; other locales update via DeepL on save.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cookieConsent".
  */
 export interface CookieConsent {
   id: number;
+  provider?: ('banner' | 'script') | null;
+  /**
+   * Paste the full <script> tags from your consent provider. If the snippet is saved in Settings → Integrations → Custom Scripts, remove it there when moving it here.
+   */
+  consentScript?: string | null;
   enabled?: boolean | null;
   /**
    * Lets visitors dismiss the banner for this session without saving a choice.
@@ -4050,7 +4055,7 @@ export interface CookieConsent {
   /**
    * Optional link to your cookie or privacy policy page. Link label: Edit in English only. Other languages refresh via DeepL when English changes on save.
    */
-  policyLink: {
+  policyLink?: {
     type?: ('reference' | 'custom') | null;
     newTab?: boolean | null;
     reference?:
@@ -4661,6 +4666,13 @@ export interface IntegrationsSetting {
      */
     embedScript?: string | null;
   };
+  customHeadScripts?: {
+    enabled?: boolean | null;
+    /**
+     * Paste full <script> tags from a trusted source. Scripts load in the body of every public page after page load, independently of cookie consent.
+     */
+    embedScript?: string | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -4910,6 +4922,8 @@ export interface LogoSelect<T extends boolean = true> {
  * via the `definition` "cookieConsent_select".
  */
 export interface CookieConsentSelect<T extends boolean = true> {
+  provider?: T;
+  consentScript?: T;
   enabled?: T;
   showCloseButton?: T;
   title?: T;
@@ -5227,6 +5241,12 @@ export interface IntegrationsSettingsSelect<T extends boolean = true> {
         embedScript?: T;
       };
   googleAnalytics?:
+    | T
+    | {
+        enabled?: T;
+        embedScript?: T;
+      };
+  customHeadScripts?:
     | T
     | {
         enabled?: T;

@@ -5,17 +5,19 @@ import { a } from '@/utilities/adminI18n'
 import { cookieConsentFields } from './fields'
 import { autoTranslateCookieConsentContent } from './hooks/autoTranslateCookieConsentContent'
 import { revalidateCookieConsent } from './hooks/revalidateCookieConsent'
+import { adminOnly } from '@/access/adminOnly'
 
 export const CookieConsent: GlobalConfig = {
   slug: 'cookieConsent',
   label: a('admin.cookieConsent.label', 'Cookie consent'),
   access: {
-    read: () => true,
+    read: adminOnly,
+    update: adminOnly,
   },
   admin: {
     description: a(
-      'admin.cookieConsent.description',
-      'Banner shown on the public site until visitors accept or reject cookies. Edit localized copy in English; other locales update via DeepL on save.',
+      'admin.cookieConsent.providerDescription',
+      'Choose the built-in banner or an external cookie consent script. Edit localized banner copy in English; other locales update via DeepL on save.',
     ),
   },
   fields: cookieConsentFields,

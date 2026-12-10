@@ -1,16 +1,11 @@
 import React from 'react'
 
-import { getCachedGlobal } from '@/utilities/getGlobals'
-import { getActiveLocale } from '@/i18n/getLanguageMenu'
 import type { CookieConsent as CookieConsentGlobal } from '@/payload-types'
 
 import { CookieBanner } from './CookieBanner'
 
-export async function CookieConsent() {
-  const { locale } = await getActiveLocale()
-  const data = (await getCachedGlobal('cookieConsent', 1, locale)()) as CookieConsentGlobal
-
-  if (!data?.enabled) {
+export function CookieConsent({ data }: { data: CookieConsentGlobal }) {
+  if (data.provider === 'script' || !data.enabled) {
     return null
   }
 

@@ -81,6 +81,8 @@ import * as migration_20261007_160000_drop_footer_manual_certificates_label from
 import * as migration_20261007_170000_certificate_type from './20261007_170000_certificate_type'
 import * as migration_20261007_180000_certificate_page_link from './20261007_180000_certificate_page_link'
 import * as migration_20261116_120000_integrations_google_analytics from './20261116_120000_integrations_google_analytics'
+import * as migration_20261209_120000_integrations_custom_head_scripts from './20261209_120000_integrations_custom_head_scripts'
+import * as migration_20261209_130000_cookie_consent_provider from './20261209_130000_cookie_consent_provider'
 
 export const migrations = [
   {
@@ -492,5 +494,15 @@ export const migrations = [
     up: migration_20261116_120000_integrations_google_analytics.up,
     down: migration_20261116_120000_integrations_google_analytics.down,
     name: '20261116_120000_integrations_google_analytics',
+  },
+  {
+    up: migration_20261209_120000_integrations_custom_head_scripts.up,
+    down: migration_20261209_120000_integrations_custom_head_scripts.down,
+    name: '20261209_120000_integrations_custom_head_scripts',
+  },
+  {
+    up: migration_20261209_130000_cookie_consent_provider.up,
+    down: migration_20261209_130000_cookie_consent_provider.down,
+    name: '20261209_130000_cookie_consent_provider',
   },
 ]
