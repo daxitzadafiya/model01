@@ -1128,7 +1128,25 @@ export type NormalizeCRMPropertyOptions = {
 export const resolveListingModeFromPreset = (preset: CRMListingPreset): PropertyListingMode =>
   preset === 'forRent' || preset === 'forHoliday' ? 'rent' : 'sale'
 
+function constructionYear(value: unknown): string | undefined {
+  if (typeof value !== 'string' && typeof value !== 'number') return undefined
+  const raw = String(value).trim()
+  if (/^\d{10}$|^\d{13}$/.test(raw)) {
+    const timestamp = Number(raw) * (raw.length === 10 ? 1000 : 1)
+    return timestamp ? String(new Date(timestamp).getUTCFullYear()) : undefined
+  }
+  return raw.match(/\b[1-9]\d{3}\b/)?.[0]
+}
+
+function annualCost(value: unknown): number | undefined {
+  const amount = pickNumber(typeof value === 'string' ? value.replace('€', '').trim().replace(',', '.') : value)
+  return amount != null && Number.isFinite(amount) && amount > 0 ? amount : undefined
+}
+
 export type NormalizedCRMProperty = NormalizedListProperty & {
+  yearBuilt?: string
+  communityFees?: number
+  realEstateTax?: number
   description?: string
   city?: string
   region?: string
@@ -1349,6 +1367,9 @@ export function normalizeCRMProperty(
     detailHref,
     title: propertyTitle,
     description: localized.description || undefined,
+    yearBuilt: constructionYear(property.year_built),
+    communityFees: annualCost(property.community_fees),
+    realEstateTax: annualCost(property.ibi),
     propertyType: localized.propertyType || undefined,
     propertySubtype: localized.propertySubtype || undefined,
     beds,

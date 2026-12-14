@@ -5,6 +5,7 @@ import {
   Bed,
   Building,
   Building2,
+  CalendarDays,
   CheckCircle2,
   CircleParking,
   Cloud,
@@ -45,6 +46,7 @@ const PROPERTY_DETAIL_ICONS: Record<string, LucideIcon> = {
   bathtub: Bath,
   bath: Bath,
   villa: Home,
+  calendar: CalendarDays,
   home: Home,
 
   // Pool & water

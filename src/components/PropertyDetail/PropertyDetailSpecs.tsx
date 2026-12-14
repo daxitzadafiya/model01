@@ -18,16 +18,22 @@ export const PropertyDetailSpecs: React.FC<Props> = ({ items }) => {
   return (
     <section className="bg-surface-sand py-12 mb-24">
       <div className="max-w-max-width mx-auto px-margin-mobile md:px-margin-desktop">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+        <div className={items.length === 5
+          ? 'grid grid-cols-2 gap-5 lg:grid-cols-5'
+          : 'grid grid-cols-2 md:grid-cols-4 gap-8'}>
           {items.map((item, index) => (
             <div
               key={item.label}
               className={`flex items-center space-x-4 ${
-                index < items.length - 1 ? 'md:border-r md:border-outline-variant/30' : ''
+                index === items.length - 1
+                  ? ''
+                  : items.length === 5
+                    ? 'lg:border-r lg:border-outline-variant/30 lg:pr-3'
+                    : 'md:border-r md:border-outline-variant/30'
               }`}
             >
               <PropertyDetailIcon name={item.icon} className="text-accent-gold shrink-0" size={28} />
-              <div>
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <div className="text-label-sm font-label-sm text-on-surface-variant uppercase">
                   {item.label}
                 </div>

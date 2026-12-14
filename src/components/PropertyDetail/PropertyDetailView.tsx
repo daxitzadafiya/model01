@@ -7,7 +7,7 @@ import { useSiteLocale } from '@/utilities/useSiteLocale'
 import Link from 'next/link'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { DocumentDownloadProvider } from '@/components/DocumentDownload/DocumentDownloadProvider'
-import { MapPin } from 'lucide-react'
+import { Building2, MapPin, Receipt } from 'lucide-react'
 
 import { DetailReference } from '@/components/DetailReference'
 import {
@@ -120,6 +120,10 @@ export const PropertyDetailView: React.FC<Props> = ({
   const bedroomsLabel = useTranslation('propertyDetail.specs.bedrooms', 'Bedrooms')
   const bathroomsLabel = useTranslation('propertyDetail.specs.bathrooms', 'Bathrooms')
   const propertyTypeLabel = useTranslation('propertyDetail.specs.propertyType', 'Property Type')
+  const yearBuiltLabel = useTranslation('propertyDetail.specs.yearBuilt', 'Construction Year')
+  const annualCostsLabel = useTranslation('propertyDetail.annualCosts', 'Annual Property Costs')
+  const communityFeesLabel = useTranslation('propertyDetail.communityFees', 'Community fees / year')
+  const realEstateTaxLabel = useTranslation('propertyDetail.realEstateTax', 'Real estate tax / year')
   const siteLocale = useSiteLocale()
   const locale: Locale = isLocale(siteLocale) ? siteLocale : 'en'
   const homeLabel = useTranslation('homeLabel', 'Home')
@@ -206,6 +210,7 @@ export const PropertyDetailView: React.FC<Props> = ({
     if (next !== liveGuests) setLiveGuests(next)
   }, [liveGuests, maxGuests])
 
+  const hasAnnualCosts = property.communityFees != null || property.realEstateTax != null
   const specItems = [
     property.sqft
       ? { icon: 'straighten', label: livingAreaLabel, value: String(property.sqft) }
@@ -226,6 +231,9 @@ export const PropertyDetailView: React.FC<Props> = ({
       : null,
     property.propertyType
       ? { icon: 'villa', label: propertyTypeLabel, value: property.propertyType }
+      : null,
+    property.yearBuilt
+      ? { icon: 'calendar', label: yearBuiltLabel, value: property.yearBuilt }
       : null,
   ].filter((item): item is { icon: string; label: string; value: string } => Boolean(item))
 
@@ -317,6 +325,40 @@ export const PropertyDetailView: React.FC<Props> = ({
 
       <section className="max-w-max-width mx-auto px-margin-mobile md:px-margin-desktop mb-16 grid grid-cols-1 gap-12 md:mb-24 md:gap-16 lg:grid-cols-3 lg:gap-24">
         <div className="lg:col-span-2">
+          {hasAnnualCosts && (
+            <section className="mb-12 md:mb-16" aria-labelledby="annual-property-costs">
+              <span className="mb-4 block h-px w-12 bg-secondary" aria-hidden />
+              <h2
+                id="annual-property-costs"
+                className="m-0 mb-8 font-headline-lg text-[clamp(1.65rem,2.5vw,2.25rem)] font-light tracking-[0.01em] text-primary md:mb-10"
+              >
+                {annualCostsLabel}
+              </h2>
+              <dl className="grid gap-3 sm:grid-cols-2">
+                {[
+                  { label: communityFeesLabel, amount: property.communityFees, Icon: Building2 },
+                  { label: realEstateTaxLabel, amount: property.realEstateTax, Icon: Receipt },
+                ].map(({ label, amount, Icon }) =>
+                  amount != null ? (
+                    <div
+                      key={label}
+                      className="relative flex flex-col justify-center rounded-xl bg-surface-sand/90 py-4 pl-[4.5rem] pr-4"
+                    >
+                      <dt className="font-label-nav text-[10px] font-semibold uppercase tracking-[0.16em] text-on-surface/70 [overflow-wrap:anywhere]">
+                        <span className="absolute left-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg bg-surface-cream text-secondary">
+                          <Icon size={19} strokeWidth={1.75} aria-hidden />
+                        </span>
+                        {label}
+                      </dt>
+                      <dd className="mt-1 font-headline-sm text-lg font-light leading-snug text-primary tabular-nums">
+                        {amount.toLocaleString(locale)} €
+                      </dd>
+                    </div>
+                  ) : null,
+                )}
+              </dl>
+            </section>
+          )}
           {features && hasCRMPropertyFeatures(features) ? (
             <PropertyDetailFeatures features={features} />
           ) : (
