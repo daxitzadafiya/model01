@@ -70,8 +70,8 @@ export function listingPresetToDetailContext(
 export function resolveDetailListingContextFromProperty(
   property: Record<string, unknown>,
 ): PropertyDetailListingContext | undefined {
-  if (isCRMTruthy(property.st_rental)) return 'forHoliday'
-  if (isCRMTruthy(property.lt_rental) || isCRMTruthy(property.rent)) return 'forRent'
+  if (isCRMTruthy(property.rent) && isCRMTruthy(property.st_rental)) return 'forHoliday'
+  if (isCRMTruthy(property.rent) && isCRMTruthy(property.lt_rental)) return 'forRent'
   if (isCRMTruthy(property.sale)) return 'forSale'
   return undefined
 }
