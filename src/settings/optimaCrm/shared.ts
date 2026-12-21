@@ -195,9 +195,9 @@ export function readOptimaCrmEnvConfig(): Pick<
 
   return {
     apiUrl: pickString(process.env.NEXT_NODE_URL, defaults.apiUrl),
-    apiKey: pickString(process.env.NEXT_PUBLIC_CRM_API_KEY, defaults.apiKey),
+    apiKey: defaults.apiKey,
     contactUrl: pickString(getYiiContactUrl(), defaults.contactUrl),
-    userKey: pickString(process.env.NEXT_PUBLIC_OPTIMA_USER_KEY, defaults.userKey),
+    userKey: defaults.userKey,
     brochureTemplateId: pickBrochureTemplateId(
       process.env.NEXT_PUBLIC_OPTIMA_BROCHURE_TEMPLATE_ID,
       defaults.brochureTemplateId,

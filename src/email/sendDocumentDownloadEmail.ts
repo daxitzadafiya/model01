@@ -26,6 +26,10 @@ import {
   PROJECT_REFERENCE_FIELD,
 } from '@/utilities/propertyInquiry'
 import { getServerSideURL } from '@/utilities/getURL'
+import {
+  PROPERTY_BROCHURE_PATH,
+  resolvePropertyBrochurePdfUrl,
+} from '@/utilities/propertyBrochure.server'
 import { t } from '@/utilities/translate'
 
 type SubmissionField = {
@@ -104,10 +108,15 @@ export async function sendDocumentDownloadEmail({
   if (!isEmailConfigured(settings)) return
 
   const to = clientEmail(submissionData)
-  const sourceUrl = fieldValue(submissionData, DOCUMENT_DOWNLOAD_URL_FIELD)
+  let sourceUrl = fieldValue(submissionData, DOCUMENT_DOWNLOAD_URL_FIELD)
   if (!to || !sourceUrl) return
 
   const crmSettings = await getOptimaCrmSettings()
+  if (sourceUrl.startsWith(`${PROPERTY_BROCHURE_PATH}?`)) {
+    const brochurePdfUrl = resolvePropertyBrochurePdfUrl(sourceUrl, crmSettings)
+    if (!brochurePdfUrl) return
+    sourceUrl = brochurePdfUrl
+  }
   if (!isAllowedDocumentDownloadUrl(sourceUrl, crmSettings)) {
     payload.logger.error('Skipped document download email because the file URL is not allowed')
     return

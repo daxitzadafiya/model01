@@ -96,7 +96,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ThemeStyles />
         <Providers
           locale={locale}
-          optimaCrmSettings={optimaCrmSettings}
+          optimaCrmSettings={{ ...optimaCrmSettings, apiKey: '', userKey: '' }}
           integrationsSettings={toPublicIntegrationsSettings(integrationsSettings)}
         >
           <Header />
