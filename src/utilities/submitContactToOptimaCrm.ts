@@ -1,5 +1,9 @@
 import { getOptimaCrmSettings } from '@/settings/optimaCrm/server'
 import { crmServerFetch } from '@/utilities/crmServerFetch'
+import {
+  appendPageUrlToCrmMessage,
+  CRM_SUBMISSION_PAGE_URL_FIELD,
+} from '@/utilities/crmPageUrl'
 import { mapLocaleToBrochurePdfLang } from '@/utilities/propertyBrochure'
 import {
   COMMERCIAL_PROFILE_TYPE_ONE_FIELD,
@@ -319,8 +323,19 @@ export async function submitContactToOptimaCrm(
 ): Promise<unknown> {
   const endpoint = await buildAccountsIndexUrl()
   const rawPayload = submissionDataToCrmPayload(submissionData)
+  const mapped = mapContactToOptimaPayload(rawPayload, locale)
+  const pageUrl =
+    typeof rawPayload[CRM_SUBMISSION_PAGE_URL_FIELD] === 'string'
+      ? rawPayload[CRM_SUBMISSION_PAGE_URL_FIELD]
+      : ''
+  const messageWithPage = appendPageUrlToCrmMessage(
+    typeof mapped.message === 'string' ? mapped.message : '',
+    pageUrl,
+  )
+
   const payload = {
-    ...mapContactToOptimaPayload(rawPayload, locale),
+    ...mapped,
+    ...(messageWithPage ? { message: messageWithPage, comments: messageWithPage } : {}),
     source: CONTACT_SOURCE,
   }
 

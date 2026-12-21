@@ -36,6 +36,15 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;')
 }
 
+function formatFieldValueHtml(value: string): string {
+  const trimmed = value.trim()
+  const escaped = escapeHtml(value)
+  if (/^https?:\/\/\S+$/i.test(trimmed)) {
+    return `<a href="${escapeHtml(trimmed)}" style="color:inherit;text-decoration:underline;">${escapeHtml(trimmed)}</a>`
+  }
+  return escaped
+}
+
 function toAbsoluteUrl(path: string, serverURL: string): string {
   if (!path) return serverURL
   if (path.startsWith('http://') || path.startsWith('https://')) return path
@@ -56,7 +65,7 @@ export function buildNotificationEmailHtml(content: NotificationEmailContent): s
       (field) => `
         <div class="field-card" style="margin-bottom:16px;background:${palette.cardBackground};border:1px solid ${palette.border};border-left:3px solid ${palette.accent};border-radius:6px;padding:16px 20px;box-shadow:0 4px 12px ${palette.accentShadow};">
           <div class="field-label" style="color:${palette.accent};font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">${escapeHtml(field.label)}</div>
-          <div class="field-value" style="color:${palette.textPrimary};font-size:14px;line-height:1.6;white-space:pre-wrap;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-weight:500;">${escapeHtml(field.value)}</div>
+          <div class="field-value" style="color:${palette.textPrimary};font-size:14px;line-height:1.6;white-space:pre-wrap;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-weight:500;">${formatFieldValueHtml(field.value)}</div>
         </div>`,
     )
     .join('')

@@ -6,6 +6,7 @@ import { useCallback, useState } from 'react'
 
 import { isLocale, type Locale } from '@/i18n/config'
 import { withLocalePrefix } from '@/i18n/localePath'
+import { withCrmSubmissionPageUrl } from '@/utilities/crmPageUrl'
 import { getClientSideURL } from '@/utilities/getURL'
 import { parseFormSubmissionError } from '@/utilities/parseFormSubmissionError'
 import { useSiteLocale } from '@/utilities/useSiteLocale'
@@ -61,13 +62,13 @@ export function useFormSubmission(
         setError(undefined)
         setIsLoading(true)
 
-        const dataToSend = [
+        const dataToSend = withCrmSubmissionPageUrl([
           ...Object.entries(data as unknown as Record<string, unknown>).map(([name, value]) => ({
             field: name,
             value,
           })),
           ...(options.extraSubmissionFields ?? []),
-        ]
+        ])
 
         try {
           const req = await fetch(`${getClientSideURL()}/api/form-submissions`, {

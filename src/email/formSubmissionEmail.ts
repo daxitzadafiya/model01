@@ -30,6 +30,7 @@ import {
   SAVE_SEARCH_FLAG_FIELD,
   SAVE_SEARCH_SUMMARY_FIELD,
 } from '@/utilities/saveSearch'
+import { CRM_SUBMISSION_PAGE_URL_FIELD, isHttpPageUrl } from '@/utilities/crmPageUrl'
 import { HOLIDAY_CHECK_IN_HOUR, HOLIDAY_CHECK_OUT_HOUR } from '@/utilities/holidayStayTimes'
 import { t } from '@/utilities/translate'
 
@@ -563,6 +564,14 @@ export async function sendFormSubmissionNotificationEmail({
     fields.push({
       label: await resolveFieldLabel(payload, 'enquiry_type', formDefinition, locale),
       value: enquiryType,
+    })
+  }
+
+  const pageUrl = getSubmissionValue(submissionData, CRM_SUBMISSION_PAGE_URL_FIELD)
+  if (pageUrl && isHttpPageUrl(pageUrl) && !fields.some((field) => field.value === pageUrl)) {
+    fields.push({
+      label: await resolveFieldLabel(payload, CRM_SUBMISSION_PAGE_URL_FIELD, formDefinition, locale),
+      value: pageUrl,
     })
   }
 
