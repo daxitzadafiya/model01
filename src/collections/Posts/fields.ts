@@ -1,6 +1,7 @@
 import type { Field } from 'payload'
 
 import { a } from '@/utilities/adminI18n'
+import { slugifyContent } from '@/utilities/slugifyContent'
 import {
   BlocksFeature,
   FixedToolbarFeature,
@@ -200,6 +201,8 @@ export const postFields: Field[] = [
     ],
   },
   slugField({
+    slugify: slugifyContent,
+    localized: true,
     overrides: (field) => {
       for (const sub of field.fields) {
         if ('name' in sub && sub.name === 'slug') {

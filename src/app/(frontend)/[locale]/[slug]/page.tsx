@@ -9,9 +9,12 @@ import { homeStatic } from '@/endpoints/seed/home-static'
 
 import { RenderBlocks } from '@/blocks/RenderBlocks'
 import { RenderHero } from '@/heros/RenderHero'
+import { findContentBySlug } from '@/utilities/findContentBySlug'
+import { getContentPaths } from '@/utilities/getContentPaths'
+import type { ContentSlugs } from '@/utilities/contentPaths'
 import { generateMeta } from '@/utilities/generateMeta'
 import type { Locale } from '@/i18n/config'
-import { localeCodes } from '@/i18n/config'
+import { defaultLocale, localeCodes } from '@/i18n/config'
 import { getActiveLocale } from '@/i18n/getLanguageMenu'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 
@@ -20,6 +23,8 @@ export async function generateStaticParams() {
   const pages = await payload.find({
     collection: 'pages',
     draft: false,
+    locale: 'all',
+    fallbackLocale: false,
     limit: 1000,
     overrideAccess: false,
     pagination: false,
@@ -28,17 +33,13 @@ export async function generateStaticParams() {
     },
   })
 
-  const slugParams = (pages.docs || [])
-    .filter((doc) => doc.slug && doc.slug !== 'home')
-    .map(({ slug }) => String(slug))
-    .filter(Boolean)
-
-  return localeCodes.flatMap((locale) =>
-    slugParams.map((slug) => ({
-      locale,
-      slug,
-    })),
-  )
+  return pages.docs.flatMap((doc) => {
+    const slugs = doc.slug as ContentSlugs | undefined
+    return localeCodes.flatMap((locale) => {
+      const slug = slugs?.[locale] || slugs?.[defaultLocale]
+      return slug && slug !== 'home' ? [{ locale, slug }] : []
+    })
+  })
 }
 
 type Args = {
@@ -78,7 +79,12 @@ export default async function Page({
   const { hero, layout } = page
 
   return (
-    <article className="">
+    <article
+      data-content-paths={
+        page.id ? JSON.stringify(await getContentPaths('pages', page.id)) : undefined
+      }
+      className=""
+    >
       {/* Allows redirects for valid pages too */}
       <PayloadRedirects disableNotFound url={url} locale={locale} />
 
@@ -109,19 +115,5 @@ const queryPageBySlug = cache(async ({ slug, locale }: { slug: string; locale: L
 
   const payload = await getPayload({ config: configPromise })
 
-  const result = await payload.find({
-    collection: 'pages',
-    draft,
-    locale,
-    limit: 1,
-    pagination: false,
-    overrideAccess: draft,
-    where: {
-      slug: {
-        equals: slug,
-      },
-    },
-  })
-
-  return result.docs?.[0] || null
+  return findContentBySlug('pages', { payload, locale, slug, draft })
 })

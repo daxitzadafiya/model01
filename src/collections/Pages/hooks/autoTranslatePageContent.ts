@@ -33,6 +33,7 @@ export const autoTranslatePageContent: CollectionAfterChangeHook<Page> = async (
   const job = {
     pageId: doc.id,
     slug: doc.slug,
+    title: doc.title,
     layout: structuredClone(doc.layout),
     previousLayout: previousDoc?.layout ? structuredClone(previousDoc.layout) : null,
     isDraft: doc._status !== 'published',

@@ -118,7 +118,10 @@ export async function autoTranslatePost({
       fallbackLocale: false,
       draft: isDraft,
       depth: 0,
-      data,
+      data: {
+        ...data,
+        ...(targetDoc && !targetDoc.slug && sourceDoc.slug ? { slug: sourceDoc.slug, generateSlug: false } : {}),
+      },
       context: {
         [AUTO_TRANSLATING_CONTEXT_KEY]: true,
         [FORCE_TRANSLATE_TARGET_LOCALE_KEY]: targetLocale,

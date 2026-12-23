@@ -112,6 +112,8 @@ export async function autoTranslatePageLayout({
       depth: 0,
       data: {
         layout: patchedLayout,
+        ...(targetDoc && !targetDoc.title && sourceDoc.title ? { title: sourceDoc.title } : {}),
+        ...(targetDoc && !targetDoc.slug && sourceDoc.slug ? { slug: sourceDoc.slug, generateSlug: false } : {}),
       },
       context: {
         [AUTO_TRANSLATING_CONTEXT_KEY]: true,

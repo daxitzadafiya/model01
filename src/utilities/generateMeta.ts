@@ -6,6 +6,7 @@ import type { LanguageMenuItem, Locale } from '@/i18n/config'
 import { withLocalePrefix } from '@/i18n/localePath'
 import { getCachedGlobal } from '@/utilities/getGlobals'
 
+import { getContentPaths } from './getContentPaths'
 import { buildLanguageAlternates } from './buildLanguageAlternates'
 import { formatPageTitle, getAppName } from './getAppName'
 import { mergeOpenGraph } from './mergeOpenGraph'
@@ -49,12 +50,16 @@ export const generateMeta = async (args: {
   const ogImage = getImageURL(doc?.meta?.image)
   const title = formatPageTitle(doc?.meta?.title, appName)
   const path = resolveDocPath(doc, collection)
+  const paths = doc?.id && languageMenu.length ? await getContentPaths(collection, doc.id) : {}
   const localizedPath = locale ? withLocalePrefix(path, locale) : path
 
   return {
     description: doc?.meta?.description,
     alternates: locale
-      ? buildLanguageAlternates(path, locale, languageMenu)
+      ? buildLanguageAlternates(path, locale, languageMenu, (code) => {
+          const target = paths[code]
+          return target && withLocalePrefix(target, code)
+        })
       : { canonical: localizedPath },
     openGraph: mergeOpenGraph({
       description: doc?.meta?.description || '',

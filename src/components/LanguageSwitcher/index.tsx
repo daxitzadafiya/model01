@@ -64,6 +64,9 @@ export const LanguageSwitcher: React.FC<Props> = ({
     }
 
     setOpen(false)
+    const paths = document.querySelector<HTMLElement>('article[data-content-paths]')?.dataset
+      .contentPaths
+    const target = paths ? JSON.parse(paths)[item.locale] : undefined
     startTransition(async () => {
       dispatchSiteLocaleChange(item.locale)
       invalidateTranslationsForLocale(item.locale)
@@ -72,7 +75,7 @@ export const LanguageSwitcher: React.FC<Props> = ({
       if (typeof window !== 'undefined') {
         const search = window.location.search
         const hash = window.location.hash
-        const nextPath = replaceLocalePrefix(pathname || '/', item.locale)
+        const nextPath = replaceLocalePrefix(target || pathname || '/', item.locale)
         const href = `${nextPath}${search}${hash}`
         router.replace(href, { scroll: false })
       }
@@ -92,7 +95,11 @@ export const LanguageSwitcher: React.FC<Props> = ({
         )}
         aria-label={`Language: ${active.label}`}
       >
-        <FlagIcon country={active.flagCountry} className="h-4 w-4 sm:h-5 sm:w-5" title={active.label} />
+        <FlagIcon
+          country={active.flagCountry}
+          className="h-4 w-4 sm:h-5 sm:w-5"
+          title={active.label}
+        />
         <span
           className={cn(
             'hidden font-label-nav text-[11px] uppercase tracking-wider sm:inline',
@@ -119,13 +126,19 @@ export const LanguageSwitcher: React.FC<Props> = ({
             ? 'border-white/40 text-white hover:border-white/70 hover:bg-white/10 focus-visible:ring-white/40'
             : 'border-outline-variant/50 text-primary hover:border-outline-variant hover:bg-surface-container-low/60 focus-visible:ring-outline-variant',
           open &&
-            (onDarkBackground ? 'border-white/70 bg-white/10' : 'border-outline-variant bg-surface-container-low/80'),
+            (onDarkBackground
+              ? 'border-white/70 bg-white/10'
+              : 'border-outline-variant bg-surface-container-low/80'),
           isPending && 'pointer-events-none opacity-60',
         )}
         disabled={isPending}
         onClick={() => setOpen((value) => !value)}
       >
-        <FlagIcon country={active.flagCountry} className="h-4 w-4 sm:h-5 sm:w-5" title={active.label} />
+        <FlagIcon
+          country={active.flagCountry}
+          className="h-4 w-4 sm:h-5 sm:w-5"
+          title={active.label}
+        />
         <span
           className={cn(
             'hidden font-label-nav text-[11px] uppercase tracking-wider sm:inline',
@@ -175,9 +188,7 @@ export const LanguageSwitcher: React.FC<Props> = ({
                   <span className="flex-1 font-label-nav text-[11px] uppercase tracking-wide">
                     {item.label}
                   </span>
-                  {isActive && (
-                    <Check size={16} className="text-tertiary" aria-hidden />
-                  )}
+                  {isActive && <Check size={16} className="text-tertiary" aria-hidden />}
                 </button>
               </li>
             )

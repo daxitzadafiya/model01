@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { a } from '@/utilities/adminI18n'
+import { slugifyContent } from '@/utilities/slugifyContent'
 import { authenticated } from '../../access/authenticated'
 import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
 import { pageLayoutBlocks } from '@/blocks/pageLayoutBlocks'
@@ -59,6 +60,7 @@ export const Pages: CollectionConfig<'pages'> = {
   fields: [
     {
       name: 'title',
+      localized: true,
       type: 'text',
       required: true,
       label: a('admin.pages.fields.title', 'Title'),
@@ -123,6 +125,8 @@ export const Pages: CollectionConfig<'pages'> = {
       },
     },
     slugField({
+      slugify: slugifyContent,
+      localized: true,
       overrides: (field) => {
         for (const sub of field.fields) {
           if ('name' in sub && sub.name === 'slug') {

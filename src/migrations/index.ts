@@ -83,6 +83,7 @@ import * as migration_20261007_180000_certificate_page_link from './20261007_180
 import * as migration_20261116_120000_integrations_google_analytics from './20261116_120000_integrations_google_analytics'
 import * as migration_20261209_120000_integrations_custom_head_scripts from './20261209_120000_integrations_custom_head_scripts'
 import * as migration_20261209_130000_cookie_consent_provider from './20261209_130000_cookie_consent_provider'
+import * as migration_20261223_120000_localized_slugs from './20261223_120000_localized_slugs'
 
 export const migrations = [
   {
@@ -504,5 +505,10 @@ export const migrations = [
     up: migration_20261209_130000_cookie_consent_provider.up,
     down: migration_20261209_130000_cookie_consent_provider.down,
     name: '20261209_130000_cookie_consent_provider',
+  },
+  {
+    up: migration_20261223_120000_localized_slugs.up,
+    down: migration_20261223_120000_localized_slugs.down,
+    name: '20261223_120000_localized_slugs',
   },
 ]

@@ -15,6 +15,7 @@ import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/
 import { searchFields } from '@/search/fieldOverrides'
 import { beforeSyncWithSearch } from '@/search/beforeSync'
 
+import { defaultLocale, isLocale } from '@/i18n/config'
 import { Page, Post } from '@/payload-types'
 import { DEFAULT_APP_NAME, formatPageTitle, getAppNameFromDatabase } from '@/utilities/getAppName'
 import { getServerSideURL } from '@/utilities/getURL'
@@ -32,10 +33,16 @@ const generateTitle: GenerateTitle<Post | Page> = ({ doc }) => {
   return formatPageTitle(doc?.title, resolvedAppName ?? DEFAULT_APP_NAME)
 }
 
-const generateURL: GenerateURL<Post | Page> = ({ doc }) => {
-  const url = getServerSideURL()
+const generateURL: GenerateURL<Post | Page> = ({ collectionConfig, doc, locale, req }) => {
+  const language = locale || req.locale
+  const lang = isLocale(language) ? language : defaultLocale
+  const root = `${getServerSideURL().replace(/\/$/, '')}/${lang}`
+  const isPost = collectionConfig?.slug === 'posts'
+  const slug = doc?.slug
 
-  return doc?.slug ? `${url}/${doc.slug}` : url
+  if (!slug || (!isPost && slug === 'home')) return root
+
+  return `${root}/${isPost ? 'posts/' : ''}${encodeURIComponent(slug)}`
 }
 
 export const plugins: Plugin[] = [

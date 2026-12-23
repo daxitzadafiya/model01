@@ -6,6 +6,7 @@ import 'dotenv/config'
 import { getServerSideSitemap, type ISitemapField } from 'next-sitemap'
 import { getPayload, type Payload } from 'payload'
 
+import { contentPath, type ContentSlugs } from '@/utilities/contentPaths'
 import { getSiteContentLocales } from '@/i18n/getSiteContentLocales'
 import { getSiteDefaultLocale } from '@/i18n/getSiteDefaultLocale'
 import type { Locale } from '@/i18n/locales'
@@ -39,6 +40,8 @@ async function getContentEntries(
   for (let page = 1; ; page++) {
     const result = await payload.find({
       collection,
+      locale: 'all',
+      fallbackLocale: false,
       page,
       draft: false,
       overrideAccess: false,
@@ -50,15 +53,10 @@ async function getContentEntries(
     })
 
     for (const doc of result.docs) {
-      if (!doc.slug) continue
-      const prefix = collection === 'posts' ? 'posts/' : ''
-      const suffix =
-        collection === 'pages' && doc.slug === 'home'
-          ? ''
-          : `/${prefix}${encodeURIComponent(doc.slug)}`
-
-      // Public detail routes use the same slug for each locale and fall back for content.
       for (const [locale, localeEntries] of entries) {
+        const path = contentPath(collection, doc.slug as ContentSlugs | undefined, locale)
+        if (!path) continue
+        const suffix = path === '/' ? '' : path
         localeEntries.push({ loc: `${siteUrl}/${locale}${suffix}`, lastmod: doc.updatedAt })
       }
     }

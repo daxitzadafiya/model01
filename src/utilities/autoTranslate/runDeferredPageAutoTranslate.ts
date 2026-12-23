@@ -9,6 +9,7 @@ import { autoTranslatePageLayout } from './translatePage'
 export type DeferredPageAutoTranslateJob = {
   pageId: number | string
   slug: string
+  title: string
   layout: Page['layout']
   previousLayout?: Page['layout'] | null
   isDraft: boolean
@@ -36,6 +37,8 @@ export async function runDeferredPageAutoTranslate(
     sourceDoc: {
       id: job.pageId,
       layout: job.layout,
+      title: job.title,
+      slug: job.slug,
     } as Page,
     previousDoc: job.previousLayout ? ({ layout: job.previousLayout } as Page) : null,
     skipChangeCheck: true,
