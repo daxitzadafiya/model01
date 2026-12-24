@@ -1,5 +1,7 @@
 'use client'
 
+import { usePropertySlugs } from '@/providers/PropertySlugs'
+import { localizedPropertyHref } from '@/utilities/propertyPaths'
 import React from 'react'
 import Link from 'next/link'
 import { ArrowRight, Bath, Bed, Heart, Ruler } from 'lucide-react'
@@ -108,7 +110,7 @@ export function resolvePropertyCardStatusBadge({
 export const PropertyCard: React.FC<Props> = ({
   property,
   propertyId,
-  href,
+  href: originalHref,
   statusBadgeLabel,
   detailFetchStatuses,
   detailListingContext,
@@ -118,6 +120,8 @@ export const PropertyCard: React.FC<Props> = ({
   onCardEngage,
   onCardRelease,
 }) => {
+  const slugs = usePropertySlugs()
+  const href = originalHref && localizedPropertyHref(originalHref, slugs)
   const { isFavorite, toggleFavorite } = usePropertyFavorites()
   const favorited = propertyId != null && propertyId !== '' && isFavorite(propertyId)
   const viewPropertyLabel = useTranslation('propertyList.filters.viewProperty', 'View Property')

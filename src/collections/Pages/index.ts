@@ -1,3 +1,5 @@
+import { validPropertySlug } from '@/utilities/propertyPaths'
+import { ValidationError } from 'payload'
 import type { CollectionConfig } from 'payload'
 
 import { a } from '@/utilities/adminI18n'
@@ -66,7 +68,23 @@ export const Pages: CollectionConfig<'pages'> = {
       label: a('admin.pages.fields.title', 'Title'),
     },
     {
+      name: 'pageType',
+      type: 'select',
+      label: 'Page type',
+      defaultValue: 'default',
+      options: [
+        { label: 'Default page', value: 'default' },
+        { label: 'Property Details', value: 'propertyDetails' },
+      ],
+      admin: {
+        position: 'sidebar',
+        description:
+          'Use Property Details on one page only. Its translated slugs prefix CRM property links.',
+      },
+    },
+    {
       type: 'tabs',
+      admin: { condition: (data) => data?.pageType !== 'propertyDetails' },
       tabs: [
         {
           fields: [hero],
@@ -142,7 +160,41 @@ export const Pages: CollectionConfig<'pages'> = {
   ],
   hooks: {
     afterChange: [autoTranslatePageContent, revalidatePage],
-    beforeChange: [populatePublishedAt],
+    beforeChange: [
+      populatePublishedAt,
+      async ({ data, originalDoc, req }) => {
+        if ((data.pageType ?? originalDoc?.pageType) !== 'propertyDetails') return data
+        const slug = data.slug ?? originalDoc?.slug
+        if (slug && !validPropertySlug(slug)) {
+          throw new ValidationError({
+            errors: [
+              { path: 'slug', message: 'Choose a single, non-reserved property URL segment.' },
+            ],
+          })
+        }
+        if (data._status === 'published') {
+          const existing = await req.payload.find({
+            collection: 'pages',
+            req,
+            depth: 0,
+            limit: 1,
+            where: { pageType: { equals: 'propertyDetails' }, _status: { equals: 'published' } },
+            select: { slug: true },
+          })
+          if (existing.docs.some((page) => page.id !== originalDoc?.id)) {
+            throw new ValidationError({
+              errors: [
+                {
+                  path: 'pageType',
+                  message: 'Another Property Details page is already published.',
+                },
+              ],
+            })
+          }
+        }
+        return data
+      },
+    ],
     afterDelete: [revalidateDelete],
   },
   versions: {

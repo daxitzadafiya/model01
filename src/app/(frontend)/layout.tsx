@@ -1,3 +1,5 @@
+import { getPropertySlugs } from '@/utilities/getPropertySlugs'
+import { PropertySlugsProvider } from '@/providers/PropertySlugs'
 import type { Metadata, Viewport } from 'next'
 
 import { cn } from '@/utilities/ui'
@@ -65,10 +67,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { locale } = await getActiveLocale()
-  const [optimaCrmSettings, integrationsSettings, cookieConsent] = await Promise.all([
+  const [optimaCrmSettings, integrationsSettings, cookieConsent, propertySlugs] = await Promise.all([
     getOptimaCrmSettings(),
     getIntegrationsSettings(),
     getCachedGlobal('cookieConsent', 1, locale)(),
+    getPropertySlugs(),
   ])
   const savedConsentScript = cookieConsent.consentScript?.trim()
   const consentScript = cookieConsent.provider === 'script' ? savedConsentScript : ''
@@ -99,9 +102,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           optimaCrmSettings={{ ...optimaCrmSettings, apiKey: '', userKey: '' }}
           integrationsSettings={toPublicIntegrationsSettings(integrationsSettings)}
         >
-          <Header />
-          {children}
-          <Footer />
+          <PropertySlugsProvider value={propertySlugs}>
+            <Header />
+            {children}
+            <Footer />
+          </PropertySlugsProvider>
           <CookieConsent data={cookieConsent} />
           <WhatsAppFloatingButton settings={integrationsSettings.whatsapp} />
           <VirtualAssistantScript settings={integrationsSettings.virtualAssistant} />

@@ -1,5 +1,7 @@
 'use client'
 
+import { usePropertySlugs } from '@/providers/PropertySlugs'
+import { localizedPropertyHref } from '@/utilities/propertyPaths'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -56,6 +58,7 @@ export const PropertyMapModal: React.FC<Props> = ({
   const { settings, loading: settingsLoading } = usePropertyMapSettings()
   const router = useRouter()
   const siteLocale = useSiteLocale()
+  const propertySlugs = usePropertySlugs()
   const locale: Locale = isLocale(siteLocale) ? siteLocale : 'en'
   const [points, setPoints] = useState<MapPropertyPoint[]>([])
   const [loading, setLoading] = useState(false)
@@ -150,13 +153,13 @@ export const PropertyMapModal: React.FC<Props> = ({
         stashPropertyDetailListingContext(reference, listingContext)
       }
 
-      const href = appendListingContextToDetailHref(
+      const path = localizedPropertyHref(
         withLocalePrefix(`${PROPERTY_DETAILS_PATH}/_${reference}`, locale),
-        listingContext,
+        propertySlugs,
       )
-      router.push(href ?? withLocalePrefix(`${PROPERTY_DETAILS_PATH}/_${reference}`, locale))
+      router.push(appendListingContextToDetailHref(path, listingContext) ?? path)
     },
-    [listingPreset, locale, router],
+    [listingPreset, locale, router, propertySlugs],
   )
 
   const handleDrawApply = useCallback(

@@ -1,3 +1,4 @@
+import { readPropertySlugs } from '@/utilities/getPropertySlugs'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
@@ -48,7 +49,7 @@ async function getContentEntries(
       depth: 0,
       limit: 250,
       sort: 'id',
-      where: { _status: { equals: 'published' } },
+      where: { _status: { equals: 'published' }, ...(collection === 'pages' ? { pageType: { not_equals: 'propertyDetails' } } : {}) },
       select: { slug: true, updatedAt: true },
     })
 
@@ -129,9 +130,10 @@ async function refreshSitemaps() {
   const payload = await getPayload({ config, disableOnInit: true })
 
   try {
-    const [siteLocales, defaultLocale] = await Promise.all([
+    const [siteLocales, defaultLocale, propertySlugs] = await Promise.all([
       getSiteContentLocales(payload),
       getSiteDefaultLocale(payload),
+      readPropertySlugs(payload),
     ])
     const locales = [...new Set(siteLocales)]
     const files: Awaited<ReturnType<typeof prepareSitemap>>[] = []
@@ -148,7 +150,7 @@ async function refreshSitemaps() {
       getOptimaCrmSettings(),
     ])
     for (const catalog of catalogs) {
-      const paths = await buildCatalogPaths(catalog, locales, defaultLocale, listings)
+      const paths = await buildCatalogPaths(catalog, locales, defaultLocale, listings, propertySlugs)
       for (const [locale, localePaths] of paths) {
         const entries = [...localePaths.keys()].sort().map(
           (path): ISitemapField => ({

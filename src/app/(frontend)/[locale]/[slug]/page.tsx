@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 
 import { PayloadRedirects } from '@/components/PayloadRedirects'
@@ -28,6 +29,7 @@ export async function generateStaticParams() {
     limit: 1000,
     overrideAccess: false,
     pagination: false,
+    where: { pageType: { not_equals: 'propertyDetails' } },
     select: {
       slug: true,
     },
@@ -75,6 +77,8 @@ export default async function Page({
   if (!page) {
     return <PayloadRedirects url={url} locale={locale} />
   }
+
+  if (page.pageType === 'propertyDetails') notFound()
 
   const { hero, layout } = page
 

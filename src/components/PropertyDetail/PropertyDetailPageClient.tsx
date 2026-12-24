@@ -98,7 +98,7 @@ export const PropertyDetailPageClient: React.FC<Props> = ({
   contactForm,
   entityType = 'property',
 }) => {
-  const params = useParams<{ slug: string; locale?: string }>()
+  const params = useParams<{ propertySlug?: string; slug: string; locale?: string }>()
   const searchParams = useSearchParams()
   // URL locale only — avoids double fetch from optimistic language-switch context update.
   const activeLocale = useRouteLocale()
@@ -131,7 +131,7 @@ export const PropertyDetailPageClient: React.FC<Props> = ({
   const [bookings, setBookings] = useState<ReturnType<typeof parseCRMPropertyBookings>>([])
   const [bookingsRefreshing, setBookingsRefreshing] = useState(false)
 
-  const slug = decodeURIComponent(params.slug ?? '')
+  const slug = decodeURIComponent(params.propertySlug ?? params.slug ?? '')
 
   /** Soft-refresh holiday bookings/calendar without remounting the whole page. */
   const refreshBookings = useCallback(async () => {

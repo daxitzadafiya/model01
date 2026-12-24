@@ -1,3 +1,5 @@
+import { getPropertySlugs } from '@/utilities/getPropertySlugs'
+import { propertyBase } from './propertyPaths'
 import type { Metadata } from 'next'
 
 import type { LanguageMenuItem, Locale } from '@/i18n/config'
@@ -94,9 +96,10 @@ export async function generatePropertyDetailMeta(
   slug: string,
   localeParam?: string | null,
 ): Promise<Metadata> {
-  const [{ locale, languageMenu, siteDefaultLocale }, logo] = await Promise.all([
+  const [{ locale, languageMenu, siteDefaultLocale }, logo, propertySlugs] = await Promise.all([
     getActiveLocale(localeParam),
     getCachedGlobal('logo', 0)(),
+    getPropertySlugs(),
   ])
   const appName = getAppName(logo)
   const fallbackTitle = formatPageTitle('Property Details', appName)
@@ -124,11 +127,11 @@ export async function generatePropertyDetailMeta(
     description: toPlainMetaDescription(property.description),
     imageUrl: property.imageUrl,
     imageAlt: property.title,
-    path: `/property-details/${encodeURIComponent(slug)}`,
+    path: `/${encodeURIComponent(propertyBase(propertySlugs, locale))}/${encodeURIComponent(slug)}`,
     appName,
     locale,
     languageMenu,
-    hrefForLocale: (code) => resolveLocalizedCatalogHref('properties', raw, code, siteDefaultLocale),
+    hrefForLocale: (code) => resolveLocalizedCatalogHref('properties', raw, code, siteDefaultLocale, propertySlugs),
   })
 }
 

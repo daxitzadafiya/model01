@@ -277,6 +277,10 @@ export interface PayloadMcpApiKeyAuthOperations {
 export interface Page {
   id: number;
   title: string;
+  /**
+   * Use Property Details on one page only. Its translated slugs prefix CRM property links.
+   */
+  pageType?: ('default' | 'propertyDetails') | null;
   hero: {
     type: 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
     richText?: {
@@ -2300,6 +2304,7 @@ export interface PayloadMigration {
  */
 export interface PagesSelect<T extends boolean = true> {
   title?: T;
+  pageType?: T;
   hero?:
     | T
     | {
