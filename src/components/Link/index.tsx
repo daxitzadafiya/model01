@@ -1,5 +1,6 @@
 'use client'
 
+import { useDetailSlugs } from '@/providers/DetailSlugs'
 import { Button, type ButtonProps } from '@/components/ui/button'
 import { cn } from '@/utilities/ui'
 import Link from 'next/link'
@@ -46,7 +47,7 @@ export const CMSLink: React.FC<CMSLinkType> = (props) => {
   const siteLocale = useSiteLocale()
   const resolvedSiteLocale: Locale = isLocale(siteLocale) ? siteLocale : 'en'
   const locale = localeProp ?? resolvedSiteLocale
-  const href = getCMSLinkHref({ type, reference, url }, locale)
+  const href = getCMSLinkHref({ type, reference, url }, locale, useDetailSlugs().posts)
 
   if (!href) return null
 

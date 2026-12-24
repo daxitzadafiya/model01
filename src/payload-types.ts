@@ -278,9 +278,9 @@ export interface Page {
   id: number;
   title: string;
   /**
-   * Use Property Details on one page only. Its translated slugs prefix CRM property links.
+   * Publish one page per detail type. Its translated slugs prefix the corresponding CRM links.
    */
-  pageType?: ('default' | 'propertyDetails') | null;
+  pageType?: ('default' | 'propertyDetails' | 'projectDetails') | null;
   hero: {
     type: 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
     richText?: {

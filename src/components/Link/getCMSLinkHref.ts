@@ -1,3 +1,4 @@
+import { postPath, type ContentSlugs } from '@/utilities/contentPaths'
 import type { Page, Post } from '@/payload-types'
 import type { Locale } from '@/i18n/config'
 import { stripLocalePrefix, withLocalePrefix } from '@/i18n/localePath'
@@ -14,6 +15,7 @@ export type CMSLinkHrefInput = {
 export function getCMSLinkHref(
   { type, reference, url }: CMSLinkHrefInput,
   locale?: Locale | null,
+  posts?: ContentSlugs,
 ): string | null {
   // `typeof null === 'object'` — guard null (e.g. trashed / missing populated docs)
   const value = reference?.value
@@ -21,8 +23,8 @@ export function getCMSLinkHref(
 
   if (type === 'reference' && value && typeof value === 'object' && value.slug) {
     href =
-      reference.relationTo !== 'pages'
-        ? `/${reference.relationTo}/${value.slug}`
+      reference.relationTo === 'posts'
+        ? postPath(value.slug, locale ?? 'en', posts)
         : `/${value.slug}`
   } else {
     href = url ?? null

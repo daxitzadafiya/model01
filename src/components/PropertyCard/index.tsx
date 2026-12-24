@@ -1,7 +1,7 @@
 'use client'
 
-import { usePropertySlugs } from '@/providers/PropertySlugs'
-import { localizedPropertyHref } from '@/utilities/propertyPaths'
+import { useDetailSlugs } from '@/providers/DetailSlugs'
+import { localizedDetailHref } from '@/utilities/detailPaths'
 import React from 'react'
 import Link from 'next/link'
 import { ArrowRight, Bath, Bed, Heart, Ruler } from 'lucide-react'
@@ -120,8 +120,8 @@ export const PropertyCard: React.FC<Props> = ({
   onCardEngage,
   onCardRelease,
 }) => {
-  const slugs = usePropertySlugs()
-  const href = originalHref && localizedPropertyHref(originalHref, slugs)
+  const slugs = useDetailSlugs()
+  const href = originalHref && localizedDetailHref(originalHref, slugs)
   const { isFavorite, toggleFavorite } = usePropertyFavorites()
   const favorited = propertyId != null && propertyId !== '' && isFavorite(propertyId)
   const viewPropertyLabel = useTranslation('propertyList.filters.viewProperty', 'View Property')

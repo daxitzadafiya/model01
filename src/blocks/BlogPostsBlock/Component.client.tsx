@@ -165,7 +165,7 @@ export const BlogPostsBlockClient: React.FC<ClientProps> = ({
                   excerpt={post.excerpt}
                   date={post.date}
                   dateTime={post.dateTime}
-                  href={`/posts/${post.slug}`}
+                  postSlug={post.slug}
                   readMoreLabel={readMoreLabel}
                 />
               ))}

@@ -1,5 +1,7 @@
 'use client'
 
+import { useDetailSlugs } from '@/providers/DetailSlugs'
+import type { ContentSlugs } from '@/utilities/contentPaths'
 import { usePathname } from 'next/navigation'
 import React, { useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
@@ -23,8 +25,8 @@ type Props = {
   onDarkBackground?: boolean
 }
 
-const linkIsActive = (pathname: string, link: NavLink | SubLink, locale: Locale) => {
-  const href = getCMSLinkHref(link, locale)
+const linkIsActive = (pathname: string, link: NavLink | SubLink, locale: Locale, posts?: ContentSlugs) => {
+  const href = getCMSLinkHref(link, locale, posts)
   return href ? isCMSLinkActive(pathname, href) : false
 }
 
@@ -35,6 +37,7 @@ export const NavDropdown: React.FC<Props> = ({
   onNavigate,
   onDarkBackground = false,
 }) => {
+  const { posts } = useDetailSlugs()
   const pathname = usePathname()
   const siteLocale = useSiteLocale()
   const locale: Locale = isLocale(siteLocale) ? siteLocale : 'en'
@@ -42,7 +45,7 @@ export const NavDropdown: React.FC<Props> = ({
   const rootRef = useRef<HTMLDivElement>(null)
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const label = link.label || 'Menu'
-  const isActive = subLinks.some(({ link: subLink }) => linkIsActive(pathname, subLink, locale))
+  const isActive = subLinks.some(({ link: subLink }) => linkIsActive(pathname, subLink, locale, posts))
 
   const clearCloseTimer = () => {
     if (closeTimerRef.current) {
@@ -107,7 +110,7 @@ export const NavDropdown: React.FC<Props> = ({
               <div key={i} onClick={onNavigate} role="presentation">
                 <CMSLink
                   {...subLink}
-                  className={`block py-2 ${getHeaderNavLinkClass(linkIsActive(pathname, subLink, locale), false)}`}
+                  className={`block py-2 ${getHeaderNavLinkClass(linkIsActive(pathname, subLink, locale, posts), false)}`}
                 />
               </div>
             ))}
@@ -153,7 +156,7 @@ export const NavDropdown: React.FC<Props> = ({
                   {...subLink}
                   className={cn(
                     'block px-4 py-2.5 transition-colors duration-150',
-                    getHeaderNavLinkClass(linkIsActive(pathname, subLink, locale), false),
+                    getHeaderNavLinkClass(linkIsActive(pathname, subLink, locale, posts), false),
                   )}
                 />
               </li>

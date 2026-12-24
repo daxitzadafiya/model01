@@ -1,39 +1,34 @@
+import PostPage, { generatePostMetadata } from '@/components/PostPage'
 import { notFound } from 'next/navigation'
+import ProjectDetailsPage from '@/components/ProjectDetail/ProjectDetailsPage'
 import PropertyDetailsPage from '@/components/PropertyDetail/PropertyDetailsPage'
 import { isLocale } from '@/i18n/config'
-import { generatePropertyDetailMeta } from '@/utilities/generateCRMDetailMeta'
-import { getPropertySlugs } from '@/utilities/getPropertySlugs'
-import { validPropertySlug } from '@/utilities/propertyPaths'
+import { detailKindForParent } from '@/utilities/detailPaths'
+import {
+  generateProjectDetailMeta,
+  generatePropertyDetailMeta,
+} from '@/utilities/generateCRMDetailMeta'
+import { getDetailSlugs } from '@/utilities/getDetailSlugs'
 
 type Args = { params: Promise<{ locale: string; slug: string; propertySlug: string }> }
 
 async function readRoute({ params }: Args) {
   const { locale, slug, propertySlug } = await params
   if (!isLocale(locale)) notFound()
-  let parent: string
-  try {
-    parent = decodeURIComponent(slug).normalize('NFC')
-  } catch {
-    notFound()
-  }
-  // A visitor may edit only the locale prefix. Match any published translation
-  // of this page while keeping the requested locale for CRM content and metadata.
-  const slugs = await getPropertySlugs()
-  if (
-    !validPropertySlug(parent) ||
-    !Object.values(slugs).some((value) => value?.normalize('NFC') === parent)
-  ) {
-    notFound()
-  }
-  return { locale, propertySlug }
+  const kind = detailKindForParent(slug, locale, await getDetailSlugs())
+  if (!kind) notFound()
+  return { locale, propertySlug, kind }
 }
 
 export async function generateMetadata(args: Args) {
-  const { locale, propertySlug } = await readRoute(args)
-  return generatePropertyDetailMeta(propertySlug, locale)
+  const { locale, propertySlug, kind } = await readRoute(args)
+  if (kind === 'posts') return generatePostMetadata({ locale, slug: propertySlug })
+  const generate = kind === 'projects' ? generateProjectDetailMeta : generatePropertyDetailMeta
+  return generate(decodeURIComponent(propertySlug), locale)
 }
 
-export default async function LocalizedPropertyPage(args: Args) {
-  await readRoute(args)
-  return <PropertyDetailsPage />
+export default async function LocalizedDetailPage(args: Args) {
+  const { kind, locale, propertySlug } = await readRoute(args)
+  if (kind === 'posts') return <PostPage locale={locale} slug={propertySlug} />
+  return kind === 'projects' ? <ProjectDetailsPage /> : <PropertyDetailsPage />
 }

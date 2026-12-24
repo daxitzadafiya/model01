@@ -29,7 +29,7 @@ export async function generateStaticParams() {
     limit: 1000,
     overrideAccess: false,
     pagination: false,
-    where: { pageType: { not_equals: 'propertyDetails' } },
+    where: { pageType: { not_in: ['propertyDetails', 'projectDetails'] } },
     select: {
       slug: true,
     },
@@ -78,7 +78,7 @@ export default async function Page({
     return <PayloadRedirects url={url} locale={locale} />
   }
 
-  if (page.pageType === 'propertyDetails') notFound()
+  if (page.pageType === 'propertyDetails' || page.pageType === 'projectDetails') notFound()
 
   const { hero, layout } = page
 

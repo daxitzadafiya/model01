@@ -1,4 +1,4 @@
-import { readPropertySlugs } from '@/utilities/getPropertySlugs'
+import { readDetailSlugs } from '@/utilities/getDetailSlugs'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
@@ -35,6 +35,7 @@ async function getContentEntries(
   payload: Payload,
   collection: 'pages' | 'posts',
   locales: readonly Locale[],
+  postSections?: ContentSlugs,
 ): Promise<Map<Locale, ISitemapField[]>> {
   const entries = new Map(locales.map((locale) => [locale, [] as ISitemapField[]]))
 
@@ -49,13 +50,13 @@ async function getContentEntries(
       depth: 0,
       limit: 250,
       sort: 'id',
-      where: { _status: { equals: 'published' }, ...(collection === 'pages' ? { pageType: { not_equals: 'propertyDetails' } } : {}) },
+      where: { _status: { equals: 'published' }, ...(collection === 'pages' ? { pageType: { not_in: ['propertyDetails', 'projectDetails'] } } : {}) },
       select: { slug: true, updatedAt: true },
     })
 
     for (const doc of result.docs) {
       for (const [locale, localeEntries] of entries) {
-        const path = contentPath(collection, doc.slug as ContentSlugs | undefined, locale)
+        const path = contentPath(collection, doc.slug as ContentSlugs | undefined, locale, postSections)
         if (!path) continue
         const suffix = path === '/' ? '' : path
         localeEntries.push({ loc: `${siteUrl}/${locale}${suffix}`, lastmod: doc.updatedAt })
@@ -130,16 +131,16 @@ async function refreshSitemaps() {
   const payload = await getPayload({ config, disableOnInit: true })
 
   try {
-    const [siteLocales, defaultLocale, propertySlugs] = await Promise.all([
+    const [siteLocales, defaultLocale, detailSlugs] = await Promise.all([
       getSiteContentLocales(payload),
       getSiteDefaultLocale(payload),
-      readPropertySlugs(payload),
+      readDetailSlugs(payload),
     ])
     const locales = [...new Set(siteLocales)]
     const files: Awaited<ReturnType<typeof prepareSitemap>>[] = []
 
     for (const collection of ['pages', 'posts'] as const) {
-      const content = await getContentEntries(payload, collection, locales)
+      const content = await getContentEntries(payload, collection, locales, detailSlugs.posts)
       for (const [locale, entries] of content) {
         files.push(await prepareSitemap(`sitemap-${collection}-${locale}.xml`, entries))
       }
@@ -150,7 +151,7 @@ async function refreshSitemaps() {
       getOptimaCrmSettings(),
     ])
     for (const catalog of catalogs) {
-      const paths = await buildCatalogPaths(catalog, locales, defaultLocale, listings, propertySlugs)
+      const paths = await buildCatalogPaths(catalog, locales, defaultLocale, listings, detailSlugs)
       for (const [locale, localePaths] of paths) {
         const entries = [...localePaths.keys()].sort().map(
           (path): ISitemapField => ({

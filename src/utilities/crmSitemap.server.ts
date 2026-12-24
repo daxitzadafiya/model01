@@ -1,5 +1,5 @@
-import type { ContentSlugs } from './contentPaths'
-import { localizedPropertyHref } from './propertyPaths'
+import type { DetailSlugs } from './detailPaths'
+import { localizedDetailHref } from './detailPaths'
 import { createHash } from 'node:crypto'
 
 import type { Locale } from '@/i18n/locales'
@@ -153,7 +153,7 @@ export function resolveLocalizedCatalogHref(
   row: Record<string, unknown>,
   locale: Locale,
   defaultLocale: Locale,
-  propertySlugs: ContentSlugs = {},
+  detailSlugs: DetailSlugs = {},
 ): string | undefined {
   const keys = new Set(buildCRMLocaleCandidates(locale, false).map((key) => key.toLowerCase()))
   const matches = (value: unknown) =>
@@ -195,11 +195,10 @@ export function resolveLocalizedCatalogHref(
   // Detail pages can serve the same CRM record under every enabled locale.
   // Give translated slugs priority and let the public resolver handle missing translations.
   const record = hasLocalizedUrlOrTitle ? localized : row
-  if (catalog === 'properties') {
-    const href = resolvePropertyDetailHref(record, locale)
-    return href && localizedPropertyHref(href, propertySlugs)
-  }
-  return resolveProjectDetailHref(mapConstructionToPropertyRecord(record, locale), locale)
+  const href = catalog === 'properties'
+    ? resolvePropertyDetailHref(record, locale)
+    : resolveProjectDetailHref(mapConstructionToPropertyRecord(record, locale), locale)
+  return href && localizedDetailHref(href, detailSlugs)
 }
 
 function formatLastModified(value: unknown): string | undefined {
@@ -263,7 +262,7 @@ export async function buildCatalogPaths(
   locales: readonly Locale[],
   defaultLocale: Locale,
   listings: readonly PropertySitemapListing[],
-  propertySlugs: ContentSlugs = {},
+  detailSlugs: DetailSlugs = {},
 ): Promise<Map<Locale, Map<string, string | undefined>>> {
   const paths = new Map(locales.map((locale) => [locale, new Map<string, string | undefined>()]))
   const sources: readonly CatalogSource[] =
@@ -287,7 +286,7 @@ export async function buildCatalogPaths(
           formatLastModified(raw.updatedAt)
 
         for (const [locale, localePaths] of paths) {
-          const href = resolveLocalizedCatalogHref(catalog, row, locale, defaultLocale, propertySlugs)
+          const href = resolveLocalizedCatalogHref(catalog, row, locale, defaultLocale, detailSlugs)
           if (!href) continue
 
           const previous = localePaths.get(href)

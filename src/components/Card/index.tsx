@@ -1,4 +1,6 @@
 'use client'
+import { useDetailSlugs } from '@/providers/DetailSlugs'
+import { postPath } from '@/utilities/contentPaths'
 import { cn } from '@/utilities/ui'
 import useClickableCard from '@/utilities/useClickableCard'
 import Link from 'next/link'
@@ -23,7 +25,7 @@ export const Card: React.FC<{
   title?: string
 }> = (props) => {
   const { card, link } = useClickableCard({})
-  const { className, doc, relationTo, showCategories, title: titleFromProps } = props
+  const { className, doc, showCategories, title: titleFromProps } = props
   const siteLocale = useSiteLocale()
   const locale: Locale = isLocale(siteLocale) ? siteLocale : 'en'
   const noImageLabel = useTranslation('card.noImage', 'No image')
@@ -35,7 +37,8 @@ export const Card: React.FC<{
   const hasCategories = categories && Array.isArray(categories) && categories.length > 0
   const titleToUse = titleFromProps || title
   const sanitizedDescription = description?.replace(/\s/g, ' ') // replace non-breaking space with white space
-  const href = withLocalePrefix(`/${relationTo}/${slug}`, locale)
+  const { posts } = useDetailSlugs()
+  const href = withLocalePrefix(postPath(slug ?? '', locale, posts), locale)
 
   return (
     <article

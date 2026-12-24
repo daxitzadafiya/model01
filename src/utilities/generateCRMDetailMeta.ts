@@ -1,5 +1,5 @@
-import { getPropertySlugs } from '@/utilities/getPropertySlugs'
-import { propertyBase } from './propertyPaths'
+import { getDetailSlugs } from '@/utilities/getDetailSlugs'
+import { detailBase } from './detailPaths'
 import type { Metadata } from 'next'
 
 import type { LanguageMenuItem, Locale } from '@/i18n/config'
@@ -96,10 +96,10 @@ export async function generatePropertyDetailMeta(
   slug: string,
   localeParam?: string | null,
 ): Promise<Metadata> {
-  const [{ locale, languageMenu, siteDefaultLocale }, logo, propertySlugs] = await Promise.all([
+  const [{ locale, languageMenu, siteDefaultLocale }, logo, detailSlugs] = await Promise.all([
     getActiveLocale(localeParam),
     getCachedGlobal('logo', 0)(),
-    getPropertySlugs(),
+    getDetailSlugs(),
   ])
   const appName = getAppName(logo)
   const fallbackTitle = formatPageTitle('Property Details', appName)
@@ -127,11 +127,11 @@ export async function generatePropertyDetailMeta(
     description: toPlainMetaDescription(property.description),
     imageUrl: property.imageUrl,
     imageAlt: property.title,
-    path: `/${encodeURIComponent(propertyBase(propertySlugs, locale))}/${encodeURIComponent(slug)}`,
+    path: `/${encodeURIComponent(detailBase(detailSlugs, locale, 'properties'))}/${encodeURIComponent(slug)}`,
     appName,
     locale,
     languageMenu,
-    hrefForLocale: (code) => resolveLocalizedCatalogHref('properties', raw, code, siteDefaultLocale, propertySlugs),
+    hrefForLocale: (code) => resolveLocalizedCatalogHref('properties', raw, code, siteDefaultLocale, detailSlugs),
   })
 }
 
@@ -139,9 +139,10 @@ export async function generateProjectDetailMeta(
   slug: string,
   localeParam?: string | null,
 ): Promise<Metadata> {
-  const [{ locale, languageMenu, siteDefaultLocale }, logo] = await Promise.all([
+  const [{ locale, languageMenu, siteDefaultLocale }, logo, detailSlugs] = await Promise.all([
     getActiveLocale(localeParam),
     getCachedGlobal('logo', 0)(),
+    getDetailSlugs(),
   ])
   const appName = getAppName(logo)
   const fallbackTitle = formatPageTitle('Project Details', appName)
@@ -167,10 +168,10 @@ export async function generateProjectDetailMeta(
     description: toPlainMetaDescription(project.description),
     imageUrl: project.imageUrl,
     imageAlt: project.title,
-    path: `/project-details/${encodeURIComponent(slug)}`,
+    path: `/${encodeURIComponent(detailBase(detailSlugs, locale, 'projects'))}/${encodeURIComponent(slug)}`,
     appName,
     locale,
     languageMenu,
-    hrefForLocale: (code) => resolveLocalizedCatalogHref('projects', source, code, siteDefaultLocale),
+    hrefForLocale: (code) => resolveLocalizedCatalogHref('projects', source, code, siteDefaultLocale, detailSlugs),
   })
 }

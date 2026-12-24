@@ -1,4 +1,4 @@
-import { validPropertySlug } from '@/utilities/propertyPaths'
+import { validDetailSlug } from '@/utilities/detailPaths'
 import { ValidationError } from 'payload'
 import type { CollectionConfig } from 'payload'
 
@@ -75,16 +75,19 @@ export const Pages: CollectionConfig<'pages'> = {
       options: [
         { label: 'Default page', value: 'default' },
         { label: 'Property Details', value: 'propertyDetails' },
+        { label: 'Project Details', value: 'projectDetails' },
       ],
       admin: {
         position: 'sidebar',
         description:
-          'Use Property Details on one page only. Its translated slugs prefix CRM property links.',
+          'Publish one page per detail type. Its translated slugs prefix the corresponding CRM links.',
       },
     },
     {
       type: 'tabs',
-      admin: { condition: (data) => data?.pageType !== 'propertyDetails' },
+      admin: {
+        condition: (data) => !['propertyDetails', 'projectDetails'].includes(data?.pageType),
+      },
       tabs: [
         {
           fields: [hero],
@@ -163,12 +166,14 @@ export const Pages: CollectionConfig<'pages'> = {
     beforeChange: [
       populatePublishedAt,
       async ({ data, originalDoc, req }) => {
-        if ((data.pageType ?? originalDoc?.pageType) !== 'propertyDetails') return data
+        const pageType = data.pageType ?? originalDoc?.pageType
+        if (pageType !== 'propertyDetails' && pageType !== 'projectDetails') return data
+        const kind = pageType === 'projectDetails' ? 'projects' : 'properties'
         const slug = data.slug ?? originalDoc?.slug
-        if (slug && !validPropertySlug(slug)) {
+        if (slug && !validDetailSlug(slug, kind)) {
           throw new ValidationError({
             errors: [
-              { path: 'slug', message: 'Choose a single, non-reserved property URL segment.' },
+              { path: 'slug', message: 'Choose a single, non-reserved detail URL segment.' },
             ],
           })
         }
@@ -178,7 +183,7 @@ export const Pages: CollectionConfig<'pages'> = {
             req,
             depth: 0,
             limit: 1,
-            where: { pageType: { equals: 'propertyDetails' }, _status: { equals: 'published' } },
+            where: { pageType: { equals: pageType }, _status: { equals: 'published' } },
             select: { slug: true },
           })
           if (existing.docs.some((page) => page.id !== originalDoc?.id)) {
@@ -186,7 +191,7 @@ export const Pages: CollectionConfig<'pages'> = {
               errors: [
                 {
                   path: 'pageType',
-                  message: 'Another Property Details page is already published.',
+                  message: `Another ${kind === 'projects' ? 'Project' : 'Property'} Details page is already published.`,
                 },
               ],
             })

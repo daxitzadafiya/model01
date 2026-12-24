@@ -1,3 +1,5 @@
+import { isLocale } from '@/i18n/config'
+import { getContentPaths } from '@/utilities/getContentPaths'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
@@ -36,6 +38,10 @@ export async function runDeferredPostAutoTranslate(
   })
 
   if (updatedLocales.length > 0 && !job.isDraft) {
+    const paths = await getContentPaths('posts', Number(job.postId))
+    for (const locale of updatedLocales) {
+      if (isLocale(locale) && paths[locale]) await revalidateCachePath(`/${locale}${paths[locale]}`)
+    }
     await revalidatePublishedPost(job.slug)
   }
 }

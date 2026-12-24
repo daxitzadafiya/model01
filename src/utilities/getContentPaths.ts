@@ -1,3 +1,4 @@
+import { readPostListing } from './postListing'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { cache } from 'react'
@@ -17,9 +18,10 @@ export const getContentPaths = cache(async (collection: 'pages' | 'posts', id: n
     where: { id: { equals: id } },
   })
   const slugs = result.docs[0]?.slug as ContentSlugs | undefined
+  const sections = collection === 'posts' ? await readPostListing(payload) : undefined
   const paths: Partial<Record<Locale, string>> = {}
   for (const locale of localeCodes) {
-    const path = contentPath(collection, slugs, locale)
+    const path = contentPath(collection, slugs, locale, sections)
     if (path) paths[locale] = path
   }
   return paths

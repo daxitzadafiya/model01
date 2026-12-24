@@ -1,3 +1,5 @@
+import { getDetailSlugs } from '@/utilities/getDetailSlugs'
+import { localizedDetailHref } from '@/utilities/detailPaths'
 import type React from 'react'
 import type { Page, Post } from '@/payload-types'
 
@@ -58,6 +60,9 @@ export const PayloadRedirects: React.FC<Props> = async ({ disableNotFound, url, 
     }
 
     if (redirectUrl) {
+      if (locale && redirectItem.to?.reference?.relationTo === 'posts') {
+        redirect(localizedDetailHref(withLocalePrefix(redirectUrl, locale), await getDetailSlugs()))
+      }
       redirect(locale ? withLocalePrefix(redirectUrl, locale) : redirectUrl)
     }
   }

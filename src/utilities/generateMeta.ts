@@ -1,3 +1,6 @@
+import { postPath } from './contentPaths'
+import { getDetailSlugs } from './getDetailSlugs'
+import { defaultLocale } from '@/i18n/locales'
 import type { Metadata } from 'next'
 
 import type { Media, Page, Post, Config } from '../payload-types'
@@ -26,14 +29,10 @@ const getImageURL = (image?: Media | Config['db']['defaultIDType'] | null) => {
   return url
 }
 
-function resolveDocPath(
-  doc: Partial<Page> | Partial<Post> | null | undefined,
-  collection: 'pages' | 'posts' = 'pages',
-): string {
+function resolveDocPath(doc: Partial<Page> | Partial<Post> | null | undefined): string {
   if (!doc?.slug) return '/'
   const slug = Array.isArray(doc.slug) ? doc.slug.join('/') : String(doc.slug)
-  if (!slug || (collection === 'pages' && slug === 'home')) return '/'
-  if (collection === 'posts') return `/posts/${slug}`
+  if (!slug || slug === 'home') return '/'
   return `/${slug}`
 }
 
@@ -49,8 +48,12 @@ export const generateMeta = async (args: {
   const appName = getAppName(logo)
   const ogImage = getImageURL(doc?.meta?.image)
   const title = formatPageTitle(doc?.meta?.title, appName)
-  const path = resolveDocPath(doc, collection)
   const paths = doc?.id && languageMenu.length ? await getContentPaths(collection, doc.id) : {}
+  const path =
+    collection === 'posts' && doc?.slug
+      ? (locale && paths[locale]) ||
+        postPath(doc.slug, locale ?? defaultLocale, (await getDetailSlugs()).posts)
+      : resolveDocPath(doc)
   const localizedPath = locale ? withLocalePrefix(path, locale) : path
 
   return {

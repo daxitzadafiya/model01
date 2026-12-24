@@ -1,7 +1,7 @@
 'use client'
 
-import { usePropertySlugs } from '@/providers/PropertySlugs'
-import { localizedPropertyHref } from '@/utilities/propertyPaths'
+import { useDetailSlugs } from '@/providers/DetailSlugs'
+import { localizedDetailHref } from '@/utilities/detailPaths'
 import { usePathname, useRouter } from 'next/navigation'
 import React, { useEffect, useRef, useState, useTransition } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
@@ -26,7 +26,7 @@ export const LanguageSwitcher: React.FC<Props> = ({
   currentLocale,
   onDarkBackground = false,
 }) => {
-  const propertySlugs = usePropertySlugs()
+  const detailSlugs = useDetailSlugs()
   const router = useRouter()
   const pathname = usePathname()
   const [isPending, startTransition] = useTransition()
@@ -78,7 +78,7 @@ export const LanguageSwitcher: React.FC<Props> = ({
       if (typeof window !== 'undefined') {
         const search = window.location.search
         const hash = window.location.hash
-        const nextPath = replaceLocalePrefix(target || localizedPropertyHref(pathname || '/', propertySlugs, item.locale), item.locale)
+        const nextPath = replaceLocalePrefix(target || localizedDetailHref(pathname || '/', detailSlugs, item.locale), item.locale)
         const href = `${nextPath}${search}${hash}`
         router.replace(href, { scroll: false })
       }

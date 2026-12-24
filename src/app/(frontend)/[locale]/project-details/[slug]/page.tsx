@@ -1,26 +1,13 @@
-import type { Metadata } from 'next'
-
-import { ProjectDetailPageClient } from '@/components/ProjectDetail/ProjectDetailPageClient'
-import { getContactForm } from '@/utilities/getContactForm'
+import ProjectDetailsPage from '@/components/ProjectDetail/ProjectDetailsPage'
 import { generateProjectDetailMeta } from '@/utilities/generateCRMDetailMeta'
+import { redirectLegacyDetail, type LegacyDetailArgs } from '@/utilities/redirectLegacyDetail'
 
-type Args = {
-  params: Promise<{
-    locale: string
-    slug?: string
-  }>
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}
-
-export async function generateMetadata({
-  params: paramsPromise,
-}: Args): Promise<Metadata> {
-  const { locale, slug = '' } = await paramsPromise
+export async function generateMetadata({ params }: LegacyDetailArgs) {
+  const { locale, slug = '' } = await params
   return generateProjectDetailMeta(decodeURIComponent(slug), locale)
 }
 
-export default async function ProjectDetailsPage() {
-  const contactForm = await getContactForm()
-
-  return <ProjectDetailPageClient contactForm={contactForm} />
+export default async function LegacyProjectPage(args: LegacyDetailArgs) {
+  await redirectLegacyDetail('projects', args)
+  return <ProjectDetailsPage />
 }

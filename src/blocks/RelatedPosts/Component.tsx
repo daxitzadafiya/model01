@@ -36,7 +36,7 @@ export const RelatedPosts: React.FC<RelatedPostsProps> = (props) => {
               excerpt={item.excerpt}
               date={item.date}
               dateTime={item.dateTime}
-              href={`/posts/${item.slug}`}
+              postSlug={item.slug}
               readMoreLabel={readMoreLabel}
             />
           ))}

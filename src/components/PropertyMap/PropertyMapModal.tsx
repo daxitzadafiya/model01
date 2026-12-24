@@ -1,7 +1,7 @@
 'use client'
 
-import { usePropertySlugs } from '@/providers/PropertySlugs'
-import { localizedPropertyHref } from '@/utilities/propertyPaths'
+import { useDetailSlugs } from '@/providers/DetailSlugs'
+import { localizedDetailHref } from '@/utilities/detailPaths'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -58,7 +58,7 @@ export const PropertyMapModal: React.FC<Props> = ({
   const { settings, loading: settingsLoading } = usePropertyMapSettings()
   const router = useRouter()
   const siteLocale = useSiteLocale()
-  const propertySlugs = usePropertySlugs()
+  const detailSlugs = useDetailSlugs()
   const locale: Locale = isLocale(siteLocale) ? siteLocale : 'en'
   const [points, setPoints] = useState<MapPropertyPoint[]>([])
   const [loading, setLoading] = useState(false)
@@ -141,7 +141,7 @@ export const PropertyMapModal: React.FC<Props> = ({
 
       if (listingPreset === 'projects') {
         router.push(
-          withLocalePrefix(`${PROJECT_DETAILS_PATH}/_${encodeURIComponent(reference)}`, locale),
+          localizedDetailHref(withLocalePrefix(`${PROJECT_DETAILS_PATH}/_${encodeURIComponent(reference)}`, locale), detailSlugs),
         )
         return
       }
@@ -153,13 +153,13 @@ export const PropertyMapModal: React.FC<Props> = ({
         stashPropertyDetailListingContext(reference, listingContext)
       }
 
-      const path = localizedPropertyHref(
+      const path = localizedDetailHref(
         withLocalePrefix(`${PROPERTY_DETAILS_PATH}/_${reference}`, locale),
-        propertySlugs,
+        detailSlugs,
       )
       router.push(appendListingContextToDetailHref(path, listingContext) ?? path)
     },
-    [listingPreset, locale, router, propertySlugs],
+    [listingPreset, locale, router, detailSlugs],
   )
 
   const handleDrawApply = useCallback(

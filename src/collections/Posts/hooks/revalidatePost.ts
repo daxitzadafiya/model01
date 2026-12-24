@@ -1,3 +1,5 @@
+import { postPath } from '@/utilities/contentPaths'
+import { readPostListing } from '@/utilities/postListing'
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook } from 'payload'
 
 import { isLocale } from '@/i18n/config'
@@ -21,7 +23,9 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = async ({
 }) => {
   if (!context.disableRevalidate) {
     if (doc._status === 'published') {
-      const path = `/posts/${doc.slug}`
+      const path = isLocale(locale)
+        ? postPath(doc.slug, locale, await readPostListing(payload))
+        : `/posts/${doc.slug}`
 
       payload.logger.info(`Revalidating post at path: ${path}`)
 
@@ -32,7 +36,9 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = async ({
       previousDoc?._status === 'published' &&
       (doc._status !== 'published' || previousDoc.slug !== doc.slug)
     ) {
-      const oldPath = `/posts/${previousDoc.slug}`
+      const oldPath = isLocale(locale)
+        ? postPath(previousDoc.slug, locale, await readPostListing(payload))
+        : `/posts/${previousDoc.slug}`
 
       payload.logger.info(`Revalidating old post at path: ${oldPath}`)
 
@@ -44,10 +50,12 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = async ({
 
 export const revalidateDelete: CollectionAfterDeleteHook<Post> = async ({
   doc,
-  req: { context, locale },
+  req: { payload, context, locale },
 }) => {
   if (!context.disableRevalidate) {
-    const path = `/posts/${doc?.slug}`
+    const path = isLocale(locale)
+      ? postPath(doc.slug, locale, await readPostListing(payload))
+      : `/posts/${doc.slug}`
 
     await revalidatePostPath(path, locale)
   }

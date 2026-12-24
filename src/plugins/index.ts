@@ -1,3 +1,5 @@
+import { readPostListing } from '@/utilities/postListing'
+import { postPath } from '@/utilities/contentPaths'
 import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
 import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
@@ -33,7 +35,7 @@ const generateTitle: GenerateTitle<Post | Page> = ({ doc }) => {
   return formatPageTitle(doc?.title, resolvedAppName ?? DEFAULT_APP_NAME)
 }
 
-const generateURL: GenerateURL<Post | Page> = ({ collectionConfig, doc, locale, req }) => {
+const generateURL: GenerateURL<Post | Page> = async ({ collectionConfig, doc, locale, req }) => {
   const language = locale || req.locale
   const lang = isLocale(language) ? language : defaultLocale
   const root = `${getServerSideURL().replace(/\/$/, '')}/${lang}`
@@ -42,7 +44,8 @@ const generateURL: GenerateURL<Post | Page> = ({ collectionConfig, doc, locale, 
 
   if (!slug || (!isPost && slug === 'home')) return root
 
-  return `${root}/${isPost ? 'posts/' : ''}${encodeURIComponent(slug)}`
+  if (isPost) return root + postPath(slug, lang, await readPostListing(req.payload))
+  return `${root}/${encodeURIComponent(slug)}`
 }
 
 export const plugins: Plugin[] = [

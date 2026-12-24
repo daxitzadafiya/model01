@@ -1,3 +1,4 @@
+import * as migration_20261224_110000_project_detail_page from './20261224_110000_project_detail_page'
 import * as migration_20261223_130000_property_detail_page from './20261223_130000_property_detail_page'
 import * as migration_20260529_072521_kb_short_names from './20260529_072521_kb_short_names';
 import * as migration_20260605_104900_post_subtitle from './20260605_104900_post_subtitle';
@@ -516,5 +517,10 @@ export const migrations = [
     up: migration_20261223_130000_property_detail_page.up,
     down: migration_20261223_130000_property_detail_page.down,
     name: '20261223_130000_property_detail_page',
+  },
+  {
+    up: migration_20261224_110000_project_detail_page.up,
+    down: migration_20261224_110000_project_detail_page.down,
+    name: '20261224_110000_project_detail_page',
   },
 ]

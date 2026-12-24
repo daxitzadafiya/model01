@@ -1,5 +1,7 @@
 'use client'
 
+import { useDetailSlugs } from '@/providers/DetailSlugs'
+import { localizedDetailHref } from '@/utilities/detailPaths'
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Bath, Bed, Clock, Heart, KeyRound, Plane, Ruler, Waves } from 'lucide-react'
@@ -93,10 +95,12 @@ function PhaseRow({
 export const ProjectCard: React.FC<Props> = ({
   project,
   projectId,
-  href,
+  href: originalHref,
   className = '',
   style,
 }) => {
+  const slugs = useDetailSlugs()
+  const href = originalHref && localizedDetailHref(originalHref, slugs)
   const { isFavorite, toggleFavorite } = useProjectFavorites()
   const favorited = projectId != null && projectId !== '' && isFavorite(projectId)
   const [showAllPhases, setShowAllPhases] = useState(false)

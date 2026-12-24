@@ -1,3 +1,4 @@
+import { postPath, type ContentSlugs } from '@/utilities/contentPaths'
 import { MediaBlock } from '@/blocks/MediaBlock/Component'
 import {
   DefaultNodeTypes,
@@ -28,22 +29,26 @@ type NodeTypes =
   | DefaultNodeTypes
   | SerializedBlockNode<CTABlockProps | MediaBlockProps | BannerBlockProps | CodeBlockProps>
 
-function createInternalDocToHref(locale?: Locale) {
+function createInternalDocToHref(locale?: Locale, postSections?: ContentSlugs) {
   return ({ linkNode }: { linkNode: SerializedLinkNode }) => {
     const { value, relationTo } = linkNode.fields.doc!
     if (typeof value !== 'object') {
       throw new Error('Expected value to be an object')
     }
     const slug = value.slug
-    const path = relationTo === 'posts' ? `/posts/${slug}` : `/${slug}`
+    const path =
+      relationTo === 'posts' ? postPath(String(slug), locale ?? 'en', postSections) : `/${slug}`
     return locale ? withLocalePrefix(path, locale) : path
   }
 }
 
-function createJsxConverters(locale?: Locale): JSXConvertersFunction<NodeTypes> {
+function createJsxConverters(
+  locale?: Locale,
+  postSections?: ContentSlugs,
+): JSXConvertersFunction<NodeTypes> {
   return ({ defaultConverters }) => ({
     ...defaultConverters,
-    ...LinkJSXConverter({ internalDocToHref: createInternalDocToHref(locale) }),
+    ...LinkJSXConverter({ internalDocToHref: createInternalDocToHref(locale, postSections) }),
     blocks: {
       banner: ({ node }) => <BannerBlock className="col-start-2 mb-4" {...node.fields} />,
       mediaBlock: ({ node }) => (
@@ -67,13 +72,21 @@ type Props = {
   enableGutter?: boolean
   enableProse?: boolean
   locale?: Locale
+  postSections?: ContentSlugs
 } & React.HTMLAttributes<HTMLDivElement>
 
 export default function RichText(props: Props) {
-  const { className, enableProse = true, enableGutter = true, locale, ...rest } = props
+  const {
+    className,
+    enableProse = true,
+    enableGutter = true,
+    locale,
+    postSections,
+    ...rest
+  } = props
   return (
     <ConvertRichText
-      converters={createJsxConverters(locale)}
+      converters={createJsxConverters(locale, postSections)}
       className={cn(
         'payload-richtext',
         {

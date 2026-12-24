@@ -1,4 +1,4 @@
-import { defaultPropertySlug } from './propertyPaths'
+import { defaultDetailSlugs } from './detailPaths'
 import type { Locale } from '@/i18n/config'
 import { isLocale } from '@/i18n/config'
 import { withLocalePrefix } from '@/i18n/localePath'
@@ -18,8 +18,8 @@ const PROPERTY_URL_KEYS = {
   rent: 'rent_url',
 } as const
 
-const PROPERTY_DETAILS_PATH = '/' + defaultPropertySlug
-const PROJECT_DETAILS_PATH = '/project-details'
+const PROPERTY_DETAILS_PATH = '/' + defaultDetailSlugs.properties
+const PROJECT_DETAILS_PATH = '/' + defaultDetailSlugs.projects
 
 /** Extract numeric CRM reference from a URL slug (e.g. `luxury-villa-in-calpe_618268` → `618268`). */
 export function extractReferenceFromSlug(slug: string): string {

@@ -50,7 +50,7 @@ type Props = {
 }
 
 export const ProjectDetailPageClient: React.FC<Props> = ({ contactForm }) => {
-  const params = useParams<{ slug: string; locale?: string }>()
+  const params = useParams<{ propertySlug?: string; slug: string; locale?: string }>()
   // URL locale only — avoids double fetch from optimistic language-switch context update.
   const activeLocale = useRouteLocale()
   const [loading, setLoading] = useState(true)
@@ -69,7 +69,7 @@ export const ProjectDetailPageClient: React.FC<Props> = ({ contactForm }) => {
   const [relatedProjects, setRelatedProjects] = useState<NormalizedCRMProject[]>([])
   const [similarProjectsLoading, setSimilarProjectsLoading] = useState(false)
 
-  const slug = decodeURIComponent(params.slug ?? '')
+  const slug = decodeURIComponent(params.propertySlug ?? params.slug ?? '')
 
   useEffect(() => {
     if (!slug) {

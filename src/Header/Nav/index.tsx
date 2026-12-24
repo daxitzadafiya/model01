@@ -1,5 +1,7 @@
 'use client'
 
+import { useDetailSlugs } from '@/providers/DetailSlugs'
+import type { ContentSlugs } from '@/utilities/contentPaths'
 import { usePathname } from 'next/navigation'
 import React from 'react'
 import type { Header as HeaderType } from '@/payload-types'
@@ -18,8 +20,8 @@ type Props = {
 
 type NavItem = NonNullable<HeaderType['navItems']>[number]
 
-const linkIsActive = (pathname: string, link: NavItem['link'], locale: Locale) => {
-  const href = getCMSLinkHref(link, locale)
+const linkIsActive = (pathname: string, link: NavItem['link'], locale: Locale, posts?: ContentSlugs) => {
+  const href = getCMSLinkHref(link, locale, posts)
   return href ? isCMSLinkActive(pathname, href) : false
 }
 
@@ -31,6 +33,7 @@ export const HeaderNav: React.FC<Props> = ({
   onClose,
   onDarkBackground = false,
 }) => {
+  const { posts } = useDetailSlugs()
   const pathname = usePathname()
   const siteLocale = useSiteLocale()
   const locale: Locale = isLocale(siteLocale) ? siteLocale : 'en'
@@ -51,7 +54,7 @@ export const HeaderNav: React.FC<Props> = ({
             <CMSLink
               key={i}
               {...item.link}
-              className={getHeaderNavLinkClass(linkIsActive(pathname, item.link, locale), onDarkBackground)}
+              className={getHeaderNavLinkClass(linkIsActive(pathname, item.link, locale, posts), onDarkBackground)}
             />
           ),
         )}
@@ -82,7 +85,7 @@ export const HeaderNav: React.FC<Props> = ({
                   <div key={i} onClick={onClose} role="presentation">
                     <CMSLink
                       {...item.link}
-                      className={`block py-3 ${getHeaderNavLinkClass(linkIsActive(pathname, item.link, locale), false)}`}
+                      className={`block py-3 ${getHeaderNavLinkClass(linkIsActive(pathname, item.link, locale, posts), false)}`}
                     />
                   </div>
                 ),

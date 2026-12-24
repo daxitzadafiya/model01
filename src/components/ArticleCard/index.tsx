@@ -1,5 +1,7 @@
 'use client'
 
+import { useDetailSlugs } from '@/providers/DetailSlugs'
+import { postPath } from '@/utilities/contentPaths'
 import React from 'react'
 import Link from 'next/link'
 import { ArrowRight, Calendar } from 'lucide-react'
@@ -26,6 +28,7 @@ export type ArticleCardData = {
 export type ArticleCardProps = ArticleCardData & {
   className?: string
   style?: React.CSSProperties
+  postSlug?: string
   href?: string
   ctaLink?: CMSLinkType
   readMoreLabel?: string
@@ -46,16 +49,19 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
   dateTime,
   className,
   style,
+  postSlug,
   href,
   ctaLink,
   readMoreLabel,
-  linkImage = !!href,
-  linkTitle = !!href,
+  linkImage = !!(postSlug || href),
+  linkTitle = !!(postSlug || href),
 }) => {
   const description = subtitle ?? excerpt
   const siteLocale = useSiteLocale()
   const locale: Locale = isLocale(siteLocale) ? siteLocale : 'en'
-  const localizedHref = href ? withLocalePrefix(href, locale) : undefined
+  const { posts } = useDetailSlugs()
+  const path = postSlug ? postPath(postSlug, locale, posts) : href
+  const localizedHref = path ? withLocalePrefix(path, locale) : undefined
   const categoryLabel = useTranslation('categoryLabel', category)
   const imageElement =
     typeof image === 'object' && image !== null ? (

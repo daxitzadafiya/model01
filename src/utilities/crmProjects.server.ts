@@ -1,6 +1,8 @@
 /**
  * Server-only CRM constructions / projects via Yii contact URL.
  */
+import { promisify } from 'node:util'
+import { gzip, gunzip } from 'node:zlib'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
 
@@ -44,14 +46,31 @@ async function fetchCRMProjectsServerLive(
   return { properties: list, total }
 }
 
-const getCachedCRMProjectsList = unstable_cache(
-  async (queryKey: string, locale: string) => fetchCRMProjectsServerLive(queryKey, locale),
-  ['crm-constructions-yii-v1'],
-  {
-    revalidate: CRM_LIST_REVALIDATE_SECONDS,
-    tags: ['crm-projects-list'],
-  },
-)
+const compress = promisify(gzip)
+const decompress = promisify(gunzip)
+// Next serializes the cache envelope too. Base64 needs no additional JSON escaping.
+const MAX_ENCODED_LENGTH = 2 * 1024 * 1024 - 4096
+
+async function getCachedCRMProjectsList(queryKey: string, locale: string): Promise<CRMFetchResult> {
+  let live: CRMFetchResult | undefined
+  const read = unstable_cache(
+    async (query: string, language: string) => {
+      live = await fetchCRMProjectsServerLive(query, language)
+      const compressed = await compress(JSON.stringify(live), { level: 1 })
+      const encoded = compressed.toString('base64')
+      // Cache only a marker for oversized results, never a truncated listing.
+      return encoded.length <= MAX_ENCODED_LENGTH ? encoded : null
+    },
+    ['crm-constructions-yii-gzip-v2'],
+    { revalidate: CRM_LIST_REVALIDATE_SECONDS, tags: ['crm-projects-list'] },
+  )
+
+  const encoded = await read(queryKey, locale)
+  if (live) return live
+  if (!encoded) return fetchCRMProjectsServerLive(queryKey, locale)
+  const json = await decompress(Buffer.from(encoded, 'base64'))
+  return JSON.parse(json.toString('utf8'))
+}
 
 export const fetchCRMProjectsServer = cache(
   async (
