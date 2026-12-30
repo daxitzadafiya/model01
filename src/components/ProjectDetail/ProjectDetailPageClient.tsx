@@ -23,6 +23,7 @@ import {
 } from '@/utilities/propertyInquiry'
 import { resolveCRMPropertyVideos } from '@/utilities/crmPropertyVideo'
 import { extractReferenceFromSlug } from '@/utilities/propertyUrl'
+import { buildCatalogDetailPaths, type CatalogDetailPaths } from '@/utilities/localizedCatalogHref'
 import { useRouteLocale } from '@/utilities/useRouteLocale'
 import { formatPageTitle } from '@/utilities/getAppName'
 
@@ -68,6 +69,10 @@ export const ProjectDetailPageClient: React.FC<Props> = ({ contactForm }) => {
   const [longitude, setLongitude] = useState<number | undefined>()
   const [relatedProjects, setRelatedProjects] = useState<NormalizedCRMProject[]>([])
   const [similarProjectsLoading, setSimilarProjectsLoading] = useState(false)
+  const [localePaths, setLocalePaths] = useState<{
+    reference: string
+    paths: CatalogDetailPaths
+  } | null>(null)
 
   const slug = decodeURIComponent(params.propertySlug ?? params.slug ?? '')
 
@@ -121,6 +126,10 @@ export const ProjectDetailPageClient: React.FC<Props> = ({ contactForm }) => {
         if (controller.signal.aborted || loadSeq !== loadSeqRef.current) return
 
         setProject(normalized)
+        setLocalePaths({
+          reference,
+          paths: buildCatalogDetailPaths('projects', raw, reference),
+        })
         setInquiry({
           ...extractPropertyInquiryContext(raw, {
             reference: normalized.reference,
@@ -184,22 +193,38 @@ export const ProjectDetailPageClient: React.FC<Props> = ({ contactForm }) => {
     return () => controller.abort()
   }, [slug, activeLocale])
 
-  if (loading) return <ProjectDetailSkeleton />
+  // Read by the language switcher to translate the detail slug.
+  const localePathsMarker =
+    localePaths && slug && localePaths.reference === extractReferenceFromSlug(slug) ? (
+      <span hidden data-content-paths={JSON.stringify(localePaths.paths)} />
+    ) : null
+
+  if (loading) {
+    return (
+      <>
+        {localePathsMarker}
+        <ProjectDetailSkeleton />
+      </>
+    )
+  }
   if (notFoundState || !project) notFound()
 
   return (
-    <ProjectDetailView
-      contactForm={contactForm}
-      inquiry={inquiry}
-      project={project}
-      amenities={amenities}
-      features={features}
-      videos={videos}
-      documents={documents}
-      latitude={latitude}
-      longitude={longitude}
-      relatedProjects={relatedProjects}
-      similarProjectsLoading={similarProjectsLoading}
-    />
+    <>
+      {localePathsMarker}
+      <ProjectDetailView
+        contactForm={contactForm}
+        inquiry={inquiry}
+        project={project}
+        amenities={amenities}
+        features={features}
+        videos={videos}
+        documents={documents}
+        latitude={latitude}
+        longitude={longitude}
+        relatedProjects={relatedProjects}
+        similarProjectsLoading={similarProjectsLoading}
+      />
+    </>
   )
 }

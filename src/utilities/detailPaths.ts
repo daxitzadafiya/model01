@@ -54,3 +54,31 @@ export function localizedDetailHref(href: string, slugs: DetailSlugs, target?: L
   const next = target ?? locale
   return `/${next}/${encodeURIComponent(detailBase(slugs, next, kind))}/${rest.join('/')}`
 }
+
+function readCatalogDetail(path: string, slugs: DetailSlugs) {
+  const [, locale, parent, slug, ...extra] = path.split('/')
+  if (!isLocale(locale) || !parent || !slug || extra.length) return undefined
+  const kind = detailKindForParent(parent, locale, slugs)
+  if (kind !== 'properties' && kind !== 'projects') return undefined
+  return { locale, kind, slug, reference: slug.match(/_(\d+)$/)?.[1] ?? slug }
+}
+
+/**
+ * Accept an alternate-language path only when it points at the same property or
+ * project as the current path and carries a named slug.
+ */
+export function matchCatalogDetailAlternate(
+  currentPath: string,
+  alternatePath: string,
+  slugs: DetailSlugs,
+  target: Locale,
+) {
+  const current = readCatalogDetail(currentPath, slugs)
+  const alternate = readCatalogDetail(alternatePath, slugs)
+  if (!current || !alternate) return undefined
+  if (alternate.locale !== target || alternate.kind !== current.kind) return undefined
+  if (alternate.reference !== current.reference || alternate.slug.startsWith('_')) {
+    return undefined
+  }
+  return alternatePath
+}

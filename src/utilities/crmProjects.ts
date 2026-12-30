@@ -1,3 +1,4 @@
+import { selectCatalogSlugFields } from './catalogSlugFields'
 /**
  * Optima CRM constructions / projects via Yii endpoint (pedro Developments style).
  *
@@ -191,6 +192,16 @@ function pickProjectTitle(record: Record<string, unknown>, locale: string): stri
   const permaLink = getLocalizedText(record.perma_link, locale, '').trim()
   if (permaLink) return permaLink
   return 'Project'
+}
+
+function projectTitleFields(source: Record<string, unknown>, locale: string) {
+  const title = pickProjectTitle(source, locale)
+  return {
+    title: source.title ?? title,
+    project_name: source.project_name ?? title,
+    display_name: title,
+    name: title,
+  }
 }
 
 function pickProjectReference(record: Record<string, unknown>): string | undefined {
@@ -609,7 +620,6 @@ export function mapConstructionToPropertyRecord(
     pickNumber(source.built_size_from) ??
     pickNumber(source.built_from)
 
-  const title = pickProjectTitle(source, locale)
   const numericId =
     pickNumber(source.reference) ??
     pickNumber(raw.reference) ??
@@ -624,10 +634,7 @@ export function mapConstructionToPropertyRecord(
     entityType: 'project',
     sale: true,
     project: true,
-    title: source.title ?? title,
-    project_name: source.project_name ?? title,
-    display_name: title,
-    name: title,
+    ...projectTitleFields(source, locale),
     description: source.description,
     reference,
     id: reference ?? source.id,
@@ -682,6 +689,7 @@ export function normalizeCRMProject(
   },
 ): NormalizedCRMProject {
   const mapped = mapConstructionToPropertyRecord(raw, locale)
+  const slugSource = selectCatalogSlugFields(unwrapCRMPropertyRecord(raw), locale)
   const imageSize = options?.attachmentImageSize ?? PROPERTY_CARD_IMAGE_SIZE
   const attachments = Array.isArray(mapped.property_attachments)
     ? (mapped.property_attachments as PropertyAttachment[])
@@ -737,7 +745,10 @@ export function normalizeCRMProject(
         : getLocalizedText(mapped.description, locale, '') || undefined,
     imageUrl: imageUrls[0],
     imageUrls: imageUrls.length ? imageUrls : undefined,
-    detailHref: resolveProjectDetailHref(mapped, locale),
+    detailHref: resolveProjectDetailHref(
+      { ...slugSource, ...projectTitleFields(slugSource, locale), reference: mapped.reference },
+      locale,
+    ),
     price,
     priceValue,
     beds,

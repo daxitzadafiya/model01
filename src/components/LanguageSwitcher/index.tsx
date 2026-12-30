@@ -1,7 +1,11 @@
 'use client'
 
 import { useDetailSlugs } from '@/providers/DetailSlugs'
-import { localizedDetailHref } from '@/utilities/detailPaths'
+import {
+  localizedDetailHref,
+  matchCatalogDetailAlternate,
+  type DetailSlugs,
+} from '@/utilities/detailPaths'
 import { usePathname, useRouter } from 'next/navigation'
 import React, { useEffect, useRef, useState, useTransition } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
@@ -14,6 +18,21 @@ import { cn } from '@/utilities/ui'
 import { invalidateTranslationsForLocale } from '@/utilities/translationStore'
 
 import { FlagIcon } from './FlagIcon'
+
+/** Translated path published by the current page for the target locale. */
+function findTranslatedPath(pathname: string, detailSlugs: DetailSlugs, locale: Locale) {
+  const paths = document.querySelector<HTMLElement>('[data-content-paths]')?.dataset.contentPaths
+  const target: string | undefined = paths ? JSON.parse(paths)[locale] : undefined
+  if (target) return localizedDetailHref(target, detailSlugs)
+
+  // Property/project data may still be loading; fall back to the hreflang alternate.
+  const alternate = document.querySelector<HTMLLinkElement>(
+    `link[rel="alternate"][hreflang="${locale}"]`,
+  )
+  return alternate
+    ? matchCatalogDetailAlternate(pathname, new URL(alternate.href).pathname, detailSlugs, locale)
+    : undefined
+}
 
 type Props = {
   items: LanguageMenuItem[]
@@ -67,9 +86,7 @@ export const LanguageSwitcher: React.FC<Props> = ({
     }
 
     setOpen(false)
-    const paths = document.querySelector<HTMLElement>('article[data-content-paths]')?.dataset
-      .contentPaths
-    const target = paths ? JSON.parse(paths)[item.locale] : undefined
+    const target = findTranslatedPath(pathname || '/', detailSlugs, item.locale)
     startTransition(async () => {
       dispatchSiteLocaleChange(item.locale)
       invalidateTranslationsForLocale(item.locale)

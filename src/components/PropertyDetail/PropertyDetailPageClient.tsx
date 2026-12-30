@@ -44,6 +44,7 @@ import { resolveCRMPropertyVideos } from '@/utilities/crmPropertyVideo'
 import { resolveCRMPropertyDocuments } from '@/utilities/crmPropertyDocuments'
 import { buildPropertyBrochurePdfUrl } from '@/utilities/propertyBrochure'
 import { extractReferenceFromSlug } from '@/utilities/propertyUrl'
+import { buildCatalogDetailPaths, type CatalogDetailPaths } from '@/utilities/localizedCatalogHref'
 import { useRouteLocale } from '@/utilities/useRouteLocale'
 import { formatPageTitle } from '@/utilities/getAppName'
 
@@ -130,6 +131,10 @@ export const PropertyDetailPageClient: React.FC<Props> = ({
   const [securityDeposit, setSecurityDeposit] = useState<number | undefined>()
   const [bookings, setBookings] = useState<ReturnType<typeof parseCRMPropertyBookings>>([])
   const [bookingsRefreshing, setBookingsRefreshing] = useState(false)
+  const [localePaths, setLocalePaths] = useState<{
+    reference: string
+    paths: CatalogDetailPaths
+  } | null>(null)
 
   const slug = decodeURIComponent(params.propertySlug ?? params.slug ?? '')
 
@@ -279,6 +284,15 @@ export const PropertyDetailPageClient: React.FC<Props> = ({
         if (controller.signal.aborted || loadSeq !== loadSeqRef.current) return
 
         setProperty(normalized)
+        setLocalePaths({
+          reference,
+          paths: buildCatalogDetailPaths(
+            isProject ? 'projects' : 'properties',
+            raw,
+            reference,
+            detailListingMode,
+          ),
+        })
         setIsHolidayRental(isHolidayDetail)
         setRentalSeasons(isProject ? [] : parseRentalSeasons(raw))
         setMinimumStay(isProject ? DEFAULT_MINIMUM_STAY : resolvePropertyMinimumStay(raw))
@@ -375,38 +389,54 @@ export const PropertyDetailPageClient: React.FC<Props> = ({
     isProject,
   ])
 
-  if (loading) return <PropertyDetailSkeleton />
+  // Read by the language switcher to translate the detail slug.
+  const localePathsMarker =
+    localePaths && slug && localePaths.reference === extractReferenceFromSlug(slug) ? (
+      <span hidden data-content-paths={JSON.stringify(localePaths.paths)} />
+    ) : null
+
+  if (loading) {
+    return (
+      <>
+        {localePathsMarker}
+        <PropertyDetailSkeleton />
+      </>
+    )
+  }
 
   if (notFoundState || !property) {
     notFound()
   }
 
   return (
-    <PropertyDetailView
-      contactForm={contactForm}
-      inquiry={inquiry}
-      property={property}
-      amenities={amenities}
-      features={features}
-      energy={energy}
-      relatedProperties={relatedProperties}
-      similarPropertiesLoading={similarPropertiesLoading}
-      showSimilarSoldBadge={showSimilarSoldBadge}
-      brochureUrl={brochureUrl}
-      videos={videos}
-      documents={documents}
-      latitude={latitude}
-      longitude={longitude}
-      isHolidayRental={isHolidayRental}
-      rentalSeasons={rentalSeasons}
-      bookings={bookings}
-      bookingsRefreshing={bookingsRefreshing}
-      onRefreshBookings={refreshBookings}
-      minimumStay={minimumStay}
-      securityDeposit={securityDeposit}
-      holidayArrival={holidayArrival}
-      holidayDeparture={holidayDeparture}
-      holidayGuests={holidayGuests}
-    />
+    <>
+      {localePathsMarker}
+      <PropertyDetailView
+        contactForm={contactForm}
+        inquiry={inquiry}
+        property={property}
+        amenities={amenities}
+        features={features}
+        energy={energy}
+        relatedProperties={relatedProperties}
+        similarPropertiesLoading={similarPropertiesLoading}
+        showSimilarSoldBadge={showSimilarSoldBadge}
+        brochureUrl={brochureUrl}
+        videos={videos}
+        documents={documents}
+        latitude={latitude}
+        longitude={longitude}
+        isHolidayRental={isHolidayRental}
+        rentalSeasons={rentalSeasons}
+        bookings={bookings}
+        bookingsRefreshing={bookingsRefreshing}
+        onRefreshBookings={refreshBookings}
+        minimumStay={minimumStay}
+        securityDeposit={securityDeposit}
+        holidayArrival={holidayArrival}
+        holidayDeparture={holidayDeparture}
+        holidayGuests={holidayGuests}
+      />
+    </>
   )
 }

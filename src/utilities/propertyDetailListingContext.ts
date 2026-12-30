@@ -52,6 +52,14 @@ export function listingPresetToDetailContext(
     case 'forRent':
       return 'forRent'
     case 'forSale':
+    case 'resaleHomes':
+    case 'featured':
+    case 'newListings':
+    case 'newDevelopments':
+    case 'luxury':
+    case 'golf':
+    case 'beachSide':
+    case 'seaView':
       return 'forSale'
     case 'cityWise':
       return 'cityWise'

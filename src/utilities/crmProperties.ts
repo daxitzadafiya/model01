@@ -1,3 +1,4 @@
+import { selectCatalogSlugFields } from './catalogSlugFields'
 import { getFromCRM, postToCRM } from '@/utilities/crmApi'
 import { crmListingBodyToSearchParams } from '@/utilities/crmPropertiesGetParams'
 import { getSimilarCommercialsQuery, resolveOptimaCrmSettings } from '@/settings/optimaCrm/client'
@@ -1346,9 +1347,10 @@ export function normalizeCRMProperty(
   const crmStatus = pickString(property.status) || undefined
   const id = pickString(property._id) || pickString(property.id)
 
-  let detailHref = isProjectEntity
-    ? resolveProjectDetailHref(property, locale)
-    : resolvePropertyDetailHref(property, locale, {
+  const slugRecord = selectCatalogSlugFields(property, locale)
+  const detailHref = isProjectEntity
+    ? resolveProjectDetailHref(slugRecord, locale)
+    : resolvePropertyDetailHref(slugRecord, locale, {
         listingMode: options.listingMode ?? resolvePropertyListingMode(property),
       })
 

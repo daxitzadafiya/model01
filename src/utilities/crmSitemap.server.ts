@@ -1,5 +1,4 @@
 import type { DetailSlugs } from './detailPaths'
-import { localizedDetailHref } from './detailPaths'
 import { createHash } from 'node:crypto'
 
 import type { Locale } from '@/i18n/locales'
@@ -18,15 +17,17 @@ import {
   unwrapCRMPropertyRecord,
 } from '@/utilities/crmProperties'
 import { crmListingBodyToSearchParams } from '@/utilities/crmPropertiesGetParams'
+import { buildCRMProjectsSearchParams } from '@/utilities/crmProjects'
 import {
-  buildCRMProjectsSearchParams,
-  mapConstructionToPropertyRecord,
-} from '@/utilities/crmProjects'
-import { buildCRMLocaleCandidates, isCRMTruthy } from '@/utilities/localizedValue'
-import { resolveProjectDetailHref, resolvePropertyDetailHref } from '@/utilities/propertyUrl'
+  catalogTitleFields,
+  resolveLocalizedCatalogHref,
+  type Catalog,
+} from '@/utilities/localizedCatalogHref'
+import { isCRMTruthy } from '@/utilities/localizedValue'
+
+export { resolveLocalizedCatalogHref }
 
 export const catalogs = ['properties', 'projects'] as const
-type Catalog = (typeof catalogs)[number]
 
 const PAGE_SIZE = 100
 const PROJECTED_PROPERTY_PAGE_SIZE = 500
@@ -115,21 +116,9 @@ function createCatalogPageReader(): typeof readCatalogPage {
   }
 }
 
-const titleFields = [
-  'sale_title',
-  'title',
-  'project_name',
-  'perma_link',
-  'rental_title',
-  'rent_title',
-  'property_name',
-  'name',
-  'display_name',
-]
-
 const sitemapPropertyFields = Object.fromEntries(
   [
-    ...titleFields,
+    ...catalogTitleFields,
     '_id',
     'id',
     'reference',
@@ -143,63 +132,6 @@ const sitemapPropertyFields = Object.fromEntries(
     'updatedAt',
   ].map((field) => [field, 1]),
 )
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value)
-}
-
-export function resolveLocalizedCatalogHref(
-  catalog: Catalog,
-  row: Record<string, unknown>,
-  locale: Locale,
-  defaultLocale: Locale,
-  detailSlugs: DetailSlugs = {},
-): string | undefined {
-  const keys = new Set(buildCRMLocaleCandidates(locale, false).map((key) => key.toLowerCase()))
-  const matches = (value: unknown) =>
-    isRecord(value)
-      ? Object.fromEntries(
-          Object.entries(value).filter(
-            ([key, text]) =>
-              keys.has(key.toLowerCase().replace(/-/g, '_')) &&
-              typeof text === 'string' &&
-              text.trim(),
-          ),
-        )
-      : {}
-
-  const localized = { ...row }
-  let hasLocalizedUrlOrTitle = false
-  for (const field of titleFields) {
-    const value = row[field]
-    const translated = matches(value)
-    if (Object.keys(translated).length) {
-      localized[field] = translated
-      hasLocalizedUrlOrTitle = true
-    } else {
-      const shared = locale === defaultLocale && typeof value === 'string' && value.trim()
-      localized[field] = shared ? value : undefined
-      if (shared) hasLocalizedUrlOrTitle = true
-    }
-  }
-
-  for (const field of ['urls_without_domain', 'property_urls']) {
-    const maps = row[field]
-    if (!isRecord(maps)) continue
-    const sale = matches(maps.sale_url)
-    const rent = matches(maps.rent_url)
-    localized[field] = { sale_url: sale, rent_url: rent }
-    if (Object.keys(sale).length || Object.keys(rent).length) hasLocalizedUrlOrTitle = true
-  }
-
-  // Detail pages can serve the same CRM record under every enabled locale.
-  // Give translated slugs priority and let the public resolver handle missing translations.
-  const record = hasLocalizedUrlOrTitle ? localized : row
-  const href = catalog === 'properties'
-    ? resolvePropertyDetailHref(record, locale)
-    : resolveProjectDetailHref(mapConstructionToPropertyRecord(record, locale), locale)
-  return href && localizedDetailHref(href, detailSlugs)
-}
 
 function formatLastModified(value: unknown): string | undefined {
   if (typeof value !== 'number' && typeof value !== 'string') return undefined
