@@ -12,12 +12,8 @@ import { getSiteContentLocales } from '@/i18n/getSiteContentLocales'
 import { getSiteDefaultLocale } from '@/i18n/getSiteDefaultLocale'
 import type { Locale } from '@/i18n/locales'
 import { getOptimaCrmSettings } from '@/settings/optimaCrm/server'
-import {
-  buildCatalogPaths,
-  catalogs,
-  propertySitemapSlugs,
-  type PropertySitemapListing,
-} from '@/utilities/crmSitemap.server'
+import { buildCatalogPaths, catalogs } from '@/utilities/crmSitemap.server'
+import { getPropertySitemapPresets } from '@/utilities/propertySitemapPresets'
 import {
   buildSitemapIndex,
   getSitemapSnapshotPath,
@@ -94,38 +90,6 @@ async function writeSnapshot(filename: string, contents: string) {
   }
 }
 
-async function getPropertySitemapListings(payload: Payload): Promise<PropertySitemapListing[]> {
-  const { docs } = await payload.find({
-    collection: 'pages',
-    draft: false,
-    overrideAccess: false,
-    depth: 0,
-    pagination: false,
-    select: { slug: true, layout: true },
-    where: {
-      slug: { in: [...propertySitemapSlugs] },
-      _status: { equals: 'published' },
-    },
-  })
-
-  return propertySitemapSlugs.flatMap((slug) => {
-    const page = docs.find((doc) => doc.slug === slug)
-    const blocks = page?.layout?.filter((block) => block.blockType === 'propertyListBlock')
-    if (!blocks?.length) throw new Error(`Published /${slug} is missing a Property List block`)
-
-    return blocks.flatMap(({ listingPreset, crmCity, crmQueryJson }) => {
-      const preset = listingPreset ?? 'forSale'
-      if (preset === 'favorites' || preset === 'projects') {
-        throw new Error(`/${slug} has an unsupported property sitemap preset: ${preset}`)
-      }
-      if (preset === 'cityWise' && (crmCity == null || !Number.isFinite(Number(crmCity)))) {
-        return []
-      }
-      return [{ slug, listingPreset: preset, crmCity, crmQueryJson }]
-    })
-  })
-}
-
 async function refreshSitemaps() {
   const { default: config } = await import('@payload-config')
   const payload = await getPayload({ config, disableOnInit: true })
@@ -147,7 +111,7 @@ async function refreshSitemaps() {
     }
 
     const [listings] = await Promise.all([
-      getPropertySitemapListings(payload),
+      getPropertySitemapPresets(payload),
       getOptimaCrmSettings(),
     ])
     for (const catalog of catalogs) {

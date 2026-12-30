@@ -2,7 +2,7 @@ import type { DetailSlugs } from './detailPaths'
 import { createHash } from 'node:crypto'
 
 import type { Locale } from '@/i18n/locales'
-import type { PropertyListBlock } from '@/payload-types'
+import type { PropertySitemapPreset } from './propertySitemapPresets'
 import { DEFAULT_PROPERTY_FILTER_OPTIONS } from '@/utilities/propertyFilterOptions.shared'
 import {
   getFromCRM,
@@ -33,22 +33,11 @@ const PAGE_SIZE = 100
 const PROJECTED_PROPERTY_PAGE_SIZE = 500
 const MAX_CONCURRENT_PAGES = 4
 
-export const propertySitemapSlugs = [
-  'property-for-sale',
-  'property-for-rent',
-  'holiday-rentals',
-] as const
-export type PropertySitemapListing = Pick<
-  PropertyListBlock,
-  'listingPreset' | 'crmCity' | 'crmQueryJson'
-> & {
-  slug: (typeof propertySitemapSlugs)[number]
-}
-type CatalogSource = PropertySitemapListing | { slug: 'projects' }
+type CatalogSource = PropertySitemapPreset | 'projects'
 
 async function fetchCatalogPage(source: CatalogSource, page: number) {
   const init = { signal: AbortSignal.timeout(60_000) }
-  if (source.slug === 'projects') {
+  if (source === 'projects') {
     return getFromCRMContactWithQueryUsingUserKey(
       'constructions',
       buildCRMProjectsSearchParams({ page, pageSize: PAGE_SIZE }),
@@ -56,15 +45,12 @@ async function fetchCatalogPage(source: CatalogSource, page: number) {
     )
   }
 
-  const preset = source.listingPreset
+  const preset = source
   const usePost = shouldUseCRMPropertiesPost({ preset })
-  const selectSitemapFields = usePost && preset !== 'custom'
   const body = buildCRMListingQuery({
     preset,
-    crmCity: source.crmCity,
-    crmQueryJson: source.crmQueryJson,
     page,
-    pageSize: selectSitemapFields ? PROJECTED_PROPERTY_PAGE_SIZE : PAGE_SIZE,
+    pageSize: usePost ? PROJECTED_PROPERTY_PAGE_SIZE : PAGE_SIZE,
     sortParams: { ...DEFAULT_PROPERTY_FILTER_OPTIONS.sortOptions[0].sort, reference: 1 },
   })
   // Request totals for complete pagination. Listing pages normally suppress them.
@@ -73,7 +59,7 @@ async function fetchCatalogPage(source: CatalogSource, page: number) {
   const listing = {
     ...body,
     query,
-    options: selectSitemapFields
+    options: usePost
       ? { ...(body.options as Record<string, unknown>), select: sitemapPropertyFields }
       : body.options,
   }
@@ -84,7 +70,7 @@ async function fetchCatalogPage(source: CatalogSource, page: number) {
 
 async function readCatalogPage(source: CatalogSource, page: number) {
   const response = await fetchCatalogPage(source, page)
-  if (!response.ok) throw new Error(`CRM ${source.slug} page ${page} failed (${response.status})`)
+  if (!response.ok) throw new Error(`CRM ${source} page ${page} failed (${response.status})`)
   const data: unknown = await response.json()
   return {
     page,
@@ -170,14 +156,14 @@ async function* readCatalogRows(source: CatalogSource, readPage: typeof readCata
       if (!rows.length) {
         if (received < expected) {
           throw new Error(
-            `CRM ${source.slug} page ${page} was empty after ${received} of ${expected} rows`,
+            `CRM ${source} page ${page} was empty after ${received} of ${expected} rows`,
           )
         }
         break catalogPages
       }
 
       const signature = createHash('sha256').update(JSON.stringify(rows)).digest('hex')
-      if (pageSignatures.has(signature)) throw new Error(`CRM ${source.slug} repeated page ${page}`)
+      if (pageSignatures.has(signature)) throw new Error(`CRM ${source} repeated page ${page}`)
       pageSignatures.add(signature)
       received += rows.length
       lastPageSize = rows.length
@@ -193,17 +179,17 @@ export async function buildCatalogPaths(
   catalog: Catalog,
   locales: readonly Locale[],
   defaultLocale: Locale,
-  listings: readonly PropertySitemapListing[],
+  listings: readonly PropertySitemapPreset[],
   detailSlugs: DetailSlugs = {},
 ): Promise<Map<Locale, Map<string, string | undefined>>> {
   const paths = new Map(locales.map((locale) => [locale, new Map<string, string | undefined>()]))
   const sources: readonly CatalogSource[] =
-    catalog === 'projects' ? [{ slug: 'projects' }] : listings
+    catalog === 'projects' ? ['projects'] : listings
 
   const readPage = createCatalogPageReader()
   await Promise.all(
     sources.map(async (source) => {
-      console.log(`Fetching CRM sitemap source: ${source.slug}`)
+      console.log(`Fetching CRM sitemap source: ${source}`)
       const startedAt = performance.now()
       let count = 0
       for await (const raw of readCatalogRows(source, readPage)) {
@@ -228,7 +214,7 @@ export async function buildCatalogPaths(
         }
       }
       const seconds = ((performance.now() - startedAt) / 1_000).toFixed(1)
-      console.log(`Fetched ${count} CRM sitemap rows from ${source.slug} in ${seconds}s`)
+      console.log(`Fetched ${count} CRM sitemap rows from ${source} in ${seconds}s`)
     }),
   )
 

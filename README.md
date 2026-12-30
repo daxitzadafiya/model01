@@ -308,6 +308,10 @@ Run `pnpm sitemap:refresh` with the deployed site's Payload and Optima CRM confi
 The command generates `/sitemap.xml` and the four child sitemaps for each language enabled in
 **Globals → Localization**. Set `NEXT_PUBLIC_SERVER_URL` to the site's public origin.
 
+Property sitemaps use each of `forSale`, `forRent` and `forHoliday` once if a published page
+has a Property List block with that preset. Removing the last block for a preset drops its feed
+on the next refresh. If none remain, the refresh stops and preserves the previous snapshots.
+
 The command and web server must use the same persistent, writable `SITEMAP_SNAPSHOT_DIR`.
 The default is `.sitemap-snapshots` relative to the working directory. Run the command once
 before serving the sitemap, then add a weekly job to the deployment scheduler. For example,
