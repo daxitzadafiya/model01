@@ -2,7 +2,12 @@ import { defaultDetailSlugs } from './detailPaths'
 import type { Locale } from '@/i18n/config'
 import { isLocale } from '@/i18n/config'
 import { withLocalePrefix } from '@/i18n/localePath'
-import { buildCRMLocaleCandidates, getLocalizedText, isCRMTruthy } from '@/utilities/localizedValue'
+import {
+  buildCRMLocaleCandidates,
+  getCRMLocalizedTextForLocale,
+  getLocalizedText,
+  isCRMTruthy,
+} from '@/utilities/localizedValue'
 
 export type PropertyListingMode = 'sale' | 'rent'
 
@@ -35,7 +40,9 @@ function readPropertyUrlMaps(property: Record<string, unknown>): PropertyUrlMaps
 
   return {
     urlsWithoutDomain:
-      urlsWithoutDomain && typeof urlsWithoutDomain === 'object' && !Array.isArray(urlsWithoutDomain)
+      urlsWithoutDomain &&
+      typeof urlsWithoutDomain === 'object' &&
+      !Array.isArray(urlsWithoutDomain)
         ? (urlsWithoutDomain as Record<string, LocalizedUrlMap>)
         : undefined,
     propertyUrls:
@@ -102,7 +109,8 @@ function ensureFlatPropertyRecord(property: Record<string, unknown>): Record<str
   if (!nested || typeof nested !== 'object' || Array.isArray(nested)) return property
 
   const inner = nested as Record<string, unknown>
-  const hasTopLevelIdentity = property.reference != null || property._id != null || property.id != null
+  const hasTopLevelIdentity =
+    property.reference != null || property._id != null || property.id != null
   const hasNestedIdentity = inner.reference != null || inner._id != null || inner.id != null
 
   if (hasNestedIdentity && !hasTopLevelIdentity) return inner
@@ -121,67 +129,36 @@ function pickPropertyReference(property: Record<string, unknown>): string | unde
   return undefined
 }
 
-function slugifyPropertySegment(value: string): string {
-  return value
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-}
-
-function pickPropertyTitleForSlug(
-  property: Record<string, unknown>,
-  locale: string,
-  mode: PropertyListingMode,
-): string {
-  const saleFirst = mode === 'sale'
-  const fields = saleFirst
-    ? [
-        'sale_title',
-        'title',
-        'project_name',
-        'perma_link',
-        'rental_title',
-        'property_name',
-        'name',
-        'display_name',
-      ]
-    : [
-        'rental_title',
-        'rent_title',
-        'title',
-        'sale_title',
-        'project_name',
-        'property_name',
-        'name',
-        'display_name',
-      ]
-
-  for (const field of fields) {
-    const value = property[field]
-    const text =
-      typeof value === 'string'
-        ? value.trim()
-        : getLocalizedText(value, locale, '').trim()
-    if (text) return text
-  }
-
-  return ''
-}
-
-function buildPropertyDetailSlugFromTitle(
-  property: Record<string, unknown>,
-  locale: string,
-  mode: PropertyListingMode,
-): string | undefined {
+// Projects retain their separate title-first, ASCII-only slug rules.
+function projectTitleSlug(property: Record<string, unknown>, locale: string): string | undefined {
   const reference = pickPropertyReference(property)
   if (!reference) return undefined
 
-  const titleSlug = slugifyPropertySegment(pickPropertyTitleForSlug(property, locale, mode))
-  if (!titleSlug) return undefined
-
-  return `${titleSlug}_${reference}`
+  // Check perma_link (language-wise, no fallback to other languages)
+  const permaLink = getCRMLocalizedTextForLocale(property.perma_link, locale).trim()
+  if (permaLink) {
+    const slug = permaLink
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+    if (slug) return `${slug}_${reference}`
+  }
+   // Fall back to title (language-wise, no fallback to other languages)
+   const title = getCRMLocalizedTextForLocale(property.title, locale).trim()
+   if (title) {
+     const slug = title
+       .normalize('NFKD')
+       .replace(/[\u0300-\u036f]/g, '')
+       .toLowerCase()
+       .replace(/[^a-z0-9]+/g, '-')
+       .replace(/^-+|-+$/g, '')
+     if (slug) return `${slug}_${reference}`
+   }
+ 
+   // Final fallback to reference only
+   return `_${reference}`
 }
 
 function getLocalizedUrlPath(
@@ -207,7 +184,7 @@ export function resolvePropertyListingMode(property: Record<string, unknown>): P
   return 'sale'
 }
 
-export function getPropertyDetailSlug(
+function getProjectUrlSlug(
   property: Record<string, unknown>,
   locale: string,
   mode: PropertyListingMode = 'sale',
@@ -235,40 +212,106 @@ function localizeDetailHref(href: string, locale: string): string {
   return isLocale(locale) ? withLocalePrefix(href, locale as Locale) : href
 }
 
-function buildDetailHrefForPath(
-  pathPrefix: string,
-  property: Record<string, unknown>,
-  locale: string,
-  options?: { listingMode?: PropertyListingMode },
-): string | undefined {
-  const flatProperty = ensureFlatPropertyRecord(property)
-  const listingMode = options?.listingMode ?? resolvePropertyListingMode(flatProperty)
-  const slug = getPropertyDetailSlug(flatProperty, locale, listingMode)
-
-  let href: string | undefined
-  if (slug && !isBareReferenceSlug(slug)) {
-    href = `${pathPrefix}/${encodeURIComponent(slug)}`
-  } else {
-    const titleSlug = buildPropertyDetailSlugFromTitle(flatProperty, locale, listingMode)
-    if (titleSlug) {
-      href = `${pathPrefix}/${encodeURIComponent(titleSlug)}`
-    } else {
-      const reference = pickPropertyReference(flatProperty)
-      if (!reference) return undefined
-      href = `${pathPrefix}/_${reference}`
-    }
-  }
-
-  return localizeDetailHref(href, locale)
+const propertyIn: Record<Locale, string> = {
+  en: 'in',
+  de: 'in',
+  el: 'σε',
+  fr: 'à',
+  es: 'en',
+  it: 'a',
+  nl: 'in',
+  fi: 'kohteessa',
+  ru: 'в',
+  pl: 'w',
+  uk: 'у',
+  ro: 'în',
+  tr: 'içinde',
+  hu: 'itt',
+  sv: 'i',
+  cs: 'v',
+  pt: 'em',
+  sr: 'u',
+  bg: 'в',
+  hr: 'u',
+  da: 'i',
 }
 
-/** Public site href — `/{locale}/property-details/{slug}`. Listing pages append `?for=`. */
+function propertySlugText(text: string): string {
+  return text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+/** Resolve the entire property segment in one language and one listing mode. */
+export function getPropertyDetailSlug(
+  property: Record<string, unknown>,
+  locale: string,
+  mode: PropertyListingMode = resolvePropertyListingMode(property),
+): string | undefined {
+  let reference = pickPropertyReference(property)
+  const localized = (value: unknown) =>
+    typeof value === 'string' ? '' : getCRMLocalizedTextForLocale(value, locale)
+  const sale = mode === 'sale'
+  const permalink = localized(sale ? property.perma_link : property.rental_perma_link)
+  const maps = readPropertyUrlMaps(property)
+  const urlKey = PROPERTY_URL_KEYS[mode]
+
+  for (const source of [
+    permalink,
+    localized(maps.urlsWithoutDomain?.[urlKey]),
+    localized(maps.propertyUrls?.[urlKey]),
+  ]) {
+    if (!source) continue
+    const path = source.match(/^\[.*\]\((.*)\)$/)?.[1] ?? source
+    const segment = extractSlugFromCrmPath(path.split('#')[0])
+    if (!segment) continue
+    let slug: string
+    try {
+      slug = decodeURIComponent(segment)
+    } catch {
+      continue
+    }
+    if (isBareReferenceSlug(slug)) {
+      reference ??= slug.slice(1)
+      continue
+    }
+    const suffix = slug.match(/_([0-9]+)$/)?.[1]
+    const name = suffix ? slug.slice(0, -suffix.length - 1) : slug
+    const normalized = propertySlugText(name)
+    if (!normalized) continue
+    const prefix = /^[\p{L}\p{M}\p{N}_-]+$/u.test(name) ? name : normalized
+    const ref = suffix ?? reference
+    if (ref) return `${prefix}_${ref}`
+  }
+
+  if (!reference) return undefined
+  const title = propertySlugText(localized(sale ? property.title : property.rental_title))
+  if (title) return `${title}_${reference}`
+
+  const type = propertySlugText(localized(property.type_one_value))
+  const location = propertySlugText(localized(property.location_value))
+  const language = locale.toLowerCase().split(/[-_]/)[0]
+  if (type && location && isLocale(language)) {
+    return `${type}-${propertySlugText(propertyIn[language])}-${location}_${reference}`
+  }
+  return `_${reference}`
+}
+
 export function resolvePropertyDetailHref(
   property: Record<string, unknown>,
   locale: string,
   options?: { listingMode?: PropertyListingMode },
 ): string | undefined {
-  return buildDetailHrefForPath(PROPERTY_DETAILS_PATH, property, locale, options)
+  const slug = getPropertyDetailSlug(
+    ensureFlatPropertyRecord(property),
+    locale,
+    options?.listingMode,
+  )
+  if (!slug) return undefined
+  return localizeDetailHref(`${PROPERTY_DETAILS_PATH}/${encodeURIComponent(slug)}`, locale)
 }
 
 /**
@@ -281,18 +324,11 @@ export function resolveProjectDetailHref(
 ): string | undefined {
   const flatProperty = ensureFlatPropertyRecord(property)
 
-  // Prefer construction perma_link / title slug (same {slug}_{id} shape as pedro).
-  const titleSlug = buildPropertyDetailSlugFromTitle(flatProperty, locale, 'sale')
-  if (titleSlug) {
-    return localizeDetailHref(
-      `${PROJECT_DETAILS_PATH}/${encodeURIComponent(titleSlug)}`,
-      locale,
-    )
-  }
-
-  return buildDetailHrefForPath(PROJECT_DETAILS_PATH, flatProperty, locale, {
-    listingMode: 'sale',
-  })
+  const slug = projectTitleSlug(flatProperty, locale) ?? getProjectUrlSlug(flatProperty, locale)
+  const reference = pickPropertyReference(flatProperty)
+  if (!slug && !reference) return undefined
+  const segment = slug ? encodeURIComponent(slug) : `_${reference}`
+  return localizeDetailHref(`${PROJECT_DETAILS_PATH}/${segment}`, locale)
 }
 
 export { PROJECT_DETAILS_PATH, PROPERTY_DETAILS_PATH }

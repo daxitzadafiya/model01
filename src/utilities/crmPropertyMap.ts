@@ -10,6 +10,7 @@ import {
   CRM_PROPERTY_ATTACHMENTS_POPULATE,
   extractCRMList,
   extractCRMTotal,
+  resolveListingModeFromPreset,
   mergeCRMQueryObjects,
   parseCRMCustomQuery,
   withSimilarCommercialsDefault,
@@ -17,12 +18,14 @@ import {
   type CRMListingPreset,
   type PropertyListFilters,
 } from '@/utilities/crmProperties'
+import { resolvePropertyDetailHref } from './propertyUrl'
 import { buildCRMProjectsSearchParams } from '@/utilities/crmProjects'
 
 const MAP_AVAILABLE_STATUSES = ['Available', 'Under Offer'] as const
 const MAP_SOLD_STATUSES = ['Sold'] as const
 
 export type MapPropertyPoint = {
+  detailHref?: string
   id: string
   reference: string
   lat: number
@@ -282,6 +285,7 @@ export const buildCRMMapQuery = ({
 }
 
 export async function fetchCRMMapProperties({
+  locale,
   preset,
   crmQueryJson,
   crmCity,
@@ -290,6 +294,7 @@ export async function fetchCRMMapProperties({
   pageSize = 5000,
   signal,
 }: {
+  locale: string
   preset: CRMListingPreset
   crmQueryJson?: string | null
   crmCity?: number | string | null
@@ -334,6 +339,11 @@ export async function fetchCRMMapProperties({
     const key = `${point.id}:${point.reference}`
     if (seen.has(key)) continue
     seen.add(key)
+    point.detailHref = resolvePropertyDetailHref(
+      { ...item, reference: point.reference },
+      locale,
+      { listingMode: resolveListingModeFromPreset(preset) },
+    )
     properties.push(point)
   }
 

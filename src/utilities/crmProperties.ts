@@ -1347,10 +1347,9 @@ export function normalizeCRMProperty(
   const crmStatus = pickString(property.status) || undefined
   const id = pickString(property._id) || pickString(property.id)
 
-  const slugRecord = selectCatalogSlugFields(property, locale)
   const detailHref = isProjectEntity
-    ? resolveProjectDetailHref(slugRecord, locale)
-    : resolvePropertyDetailHref(slugRecord, locale, {
+    ? resolveProjectDetailHref(selectCatalogSlugFields(property, locale), locale)
+    : resolvePropertyDetailHref(property, locale, {
         listingMode: options.listingMode ?? resolvePropertyListingMode(property),
       })
 

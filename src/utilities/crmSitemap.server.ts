@@ -105,6 +105,9 @@ function createCatalogPageReader(): typeof readCatalogPage {
 const sitemapPropertyFields = Object.fromEntries(
   [
     ...catalogTitleFields,
+    'rental_perma_link',
+    'type_one_value',
+    'location_value',
     '_id',
     'id',
     'reference',

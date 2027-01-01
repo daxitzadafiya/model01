@@ -23,17 +23,23 @@ export function resolveLocalizedCatalogHref(
   detailSlugs: DetailSlugs = {},
   listingMode?: PropertyListingMode,
 ): string | undefined {
-  const record = selectCatalogSlugFields(row, locale, defaultLocale)
   const href =
     catalog === 'properties'
-      ? resolvePropertyDetailHref(record, locale, { listingMode })
-      : resolveProjectDetailHref(mapConstructionToPropertyRecord(record, locale), locale)
+      ? resolvePropertyDetailHref(row, locale, { listingMode })
+      : resolveProjectDetailHref(
+          mapConstructionToPropertyRecord(
+            selectCatalogSlugFields(row, locale, defaultLocale),
+            locale,
+          ),
+          locale,
+        )
   return href && localizedDetailHref(href, detailSlugs)
 }
 
 /**
- * Per-locale detail paths for the language switcher. Locales without a usable
- * named slug for the same reference are omitted so the current slug is kept.
+ * Per-locale detail paths for the language switcher. When no title is available in a
+ * locale, the slug is a bare reference (`_${reference}`) — without any title prefix
+ * carried over from other languages.
  */
 export function buildCatalogDetailPaths(
   catalog: Catalog,
@@ -50,7 +56,7 @@ export function buildCatalogDetailPaths(
     const href = resolveLocalizedCatalogHref(catalog, row, locale, defaultLocale, {}, listingMode)
     if (!href) continue
     const slug = href.split('/').pop() ?? ''
-    if (/^_\d+$/.test(slug) || extractReferenceFromSlug(slug) !== reference) continue
+    if (extractReferenceFromSlug(slug) !== reference) continue
     paths[locale] = href
   }
   return paths

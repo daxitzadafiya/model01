@@ -96,6 +96,25 @@ export const getLocalizedText = (
   return fallback
 }
 
+/**
+ * Resolve CRM localized text for the given locale only (no English / first-value fallback).
+ */
+export const getCRMLocalizedTextForLocale = (value: unknown, locale = 'en'): string => {
+  const record = readLocalizedRecord(value)
+  if (!record) return ''
+  if (record.has('__plain__')) return record.get('__plain__') ?? ''
+
+  const normalized = normalizeLocaleKey((locale || 'en').trim())
+  const language = normalized.split('_')[0] || 'en'
+  const candidates = [normalized, language, ...(CRM_LOCALE_KEY_ALIASES[language] ?? [])]
+
+  for (const key of candidates) {
+    const found = record.get(normalizeLocaleKey(key))?.trim()
+    if (found) return found
+  }
+  return ''
+}
+
 /** Alias — CRM API fields always use the same resolution rules as getLocalizedText. */
 export const getCRMLocalizedText = getLocalizedText
 

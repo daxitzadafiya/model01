@@ -22,7 +22,7 @@ import {
 } from '@/utilities/propertyDetailListingContext'
 import { isLocale, type Locale } from '@/i18n/config'
 import { withLocalePrefix } from '@/i18n/localePath'
-import { PROJECT_DETAILS_PATH, PROPERTY_DETAILS_PATH } from '@/utilities/propertyUrl'
+import { PROJECT_DETAILS_PATH } from '@/utilities/propertyUrl'
 import { useSiteLocale } from '@/utilities/useSiteLocale'
 import { useTranslation } from '@/utilities/translateClient'
 
@@ -106,6 +106,7 @@ export const PropertyMapModal: React.FC<Props> = ({
                 signal: controller.signal,
               })
             : await fetchCRMMapProperties({
+                locale,
                 preset: listingPreset,
                 crmCity,
                 crmQueryJson,
@@ -132,7 +133,7 @@ export const PropertyMapModal: React.FC<Props> = ({
 
     void load()
     return () => controller.abort()
-  }, [open, settingsLoading, listingPreset, crmCity, crmQueryJson, mapFiltersKey, favoriteIdsKey, settings.mapFetchLimit])
+  }, [open, settingsLoading, locale, listingPreset, crmCity, crmQueryJson, mapFiltersKey, favoriteIdsKey, settings.mapFetchLimit])
 
   const handleMarkerClick = useCallback(
     (point: MapPropertyPoint) => {
@@ -153,10 +154,8 @@ export const PropertyMapModal: React.FC<Props> = ({
         stashPropertyDetailListingContext(reference, listingContext)
       }
 
-      const path = localizedDetailHref(
-        withLocalePrefix(`${PROPERTY_DETAILS_PATH}/_${reference}`, locale),
-        detailSlugs,
-      )
+      if (!point.detailHref) return
+      const path = localizedDetailHref(point.detailHref, detailSlugs)
       router.push(appendListingContextToDetailHref(path, listingContext) ?? path)
     },
     [listingPreset, locale, router, detailSlugs],

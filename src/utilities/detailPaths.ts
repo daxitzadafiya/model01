@@ -65,7 +65,8 @@ function readCatalogDetail(path: string, slugs: DetailSlugs) {
 
 /**
  * Accept an alternate-language path only when it points at the same property or
- * project as the current path and carries a named slug.
+ * project as the current path. A locale without a translated title uses a bare
+ * reference slug (`_${reference}`) and is a valid alternate.
  */
 export function matchCatalogDetailAlternate(
   currentPath: string,
@@ -77,8 +78,6 @@ export function matchCatalogDetailAlternate(
   const alternate = readCatalogDetail(alternatePath, slugs)
   if (!current || !alternate) return undefined
   if (alternate.locale !== target || alternate.kind !== current.kind) return undefined
-  if (alternate.reference !== current.reference || alternate.slug.startsWith('_')) {
-    return undefined
-  }
+  if (alternate.reference !== current.reference) return undefined
   return alternatePath
 }
